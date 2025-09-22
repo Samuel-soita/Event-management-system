@@ -37,3 +37,17 @@ coverage/
 *.log
 *.tmp
 *.swp
+*.py[cod]
+*.pyo
+*.pyd
+*.sqlite3
+
+# Virtual environment
+venv/
+
+# Migrations cache
+migrations/__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db
