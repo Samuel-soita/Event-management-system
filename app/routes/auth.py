@@ -12,13 +12,18 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 @auth_bp.route("/register", methods=["POST"])
 def register():
     """
-    Register a new user.
-    Role defaults to 'user'. Password is hashed.
+    Register a new user and return JWT token for auto-login.
     """
     data = request.json
+    
+    # Validation
+    if not data or not all(k in data for k in ["username", "email", "password"]):
+        return jsonify({"message": "Missing required fields"}), 400
+    
     if User.query.filter_by(email=data["email"]).first():
         return jsonify({"message": "Email already exists"}), 400
 
+    # Create user
     user = User(
         username=data["username"],
         email=data["email"],
@@ -27,7 +32,24 @@ def register():
     user.set_password(data["password"])
     db.session.add(user)
     db.session.commit()
-    return jsonify({"message": "User registered successfully"}), 201
+    
+    # Create access token for auto-login
+    access_token = create_access_token(
+        identity=user.id,
+        expires_delta=timedelta(days=7),
+        additional_claims={"role": user.role}
+    )
+    
+    return jsonify({
+        "message": "User registered successfully",
+        "token": access_token,
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "role": user.role
+        }
+    }), 201
 
 # ---------------- LOGIN ---------------- #
 @auth_bp.route("/login", methods=["POST"])
