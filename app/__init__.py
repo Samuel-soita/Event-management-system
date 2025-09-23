@@ -1,5 +1,5 @@
 from flask import Flask
-from flask_cors import CORS  # <- Import CORS
+from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -14,28 +14,31 @@ def create_app():
     Initializes the app, configures extensions, and registers blueprints.
     """
     app = Flask(__name__)
+    app.config["JWT_SECRET_KEY"] = "super-secret" 
     app.config.from_object(Config)
 
     # ----------------- Enable CORS ----------------- #
-    CORS(app, resources={
-        r"/api/*": {
-            "origins": ["http://localhost:3000", "http://127.0.0.1:3000"],
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type", "Authorization", "X-Requested-With"]
-        }
-    })  # Allow all origins (good for development)
+    # ✅ Updated: allow all methods explicitly and restricted origins to your frontend
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}},
+        supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]  # Added PATCH
+    )
 
     # ----------------- Initialize Extensions ----------------- #
-    db.init_app(app)          # SQLAlchemy
-    migrate.init_app(app, db) # Flask-Migrate
-    jwt.init_app(app)         # JWT Manager
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
 
     # ----------------- Register Blueprints ----------------- #
-    app.register_blueprint(auth_bp)     # Authentication
-    app.register_blueprint(events_bp)   # Events
-    app.register_blueprint(tickets_bp)  # Tickets
-    app.register_blueprint(payments_bp) # Payments (Daraja)
-    app.register_blueprint(feedback_bp) # Feedback
+    # ✅ Added URL prefixes to all blueprints to prevent 404 errors
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(events_bp, url_prefix="/api/events")
+    app.register_blueprint(tickets_bp, url_prefix="/api/tickets")
+    app.register_blueprint(payments_bp, url_prefix="/api/payments")
+    app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
 
     # ----------------- Root Route for Testing ----------------- #
     @app.route("/")
