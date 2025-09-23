@@ -16,6 +16,7 @@ import Tickets from './pages/user/Tickets'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminEvents from './pages/admin/AdminEvents'
 import CreateEvent from './pages/admin/CreateEvent'
+import EditEvent from './pages/admin/EditEvent' 
 
 function App() {
   return (
@@ -79,6 +80,15 @@ function App() {
                 element={
                   <ProtectedRoute requireAdmin>
                     <CreateEvent />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Add the EditEvent route */}
+              <Route
+                path="/admin/events/edit/:id"
+                element={
+                  <ProtectedRoute requireAdmin>
+                    <EditEvent />
                   </ProtectedRoute>
                 }
               />
