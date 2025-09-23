@@ -17,7 +17,7 @@ def handle_options_request():
     Manually handle OPTIONS requests for CORS preflight
     """
     if request.method == 'OPTIONS':
-        response = make_response()
+        response = make_response("", 200)
         response.headers.add('Access-Control-Allow-Origin', 'http://localhost:3000')
         response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
         response.headers.add('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
@@ -25,7 +25,7 @@ def handle_options_request():
         return response
 
 # ---------------- CREATE EVENT (ADMIN ONLY) ---------------- #
-@events_bp.route("/", methods=["POST"])
+@events_bp.route("/", methods=["POST"])  # Allow GET on the same route for listing events
 @jwt_required()
 @cross_origin(origin="http://localhost:3000", supports_credentials=True)  # Enhance: allows frontend auth cookies
 def create_event():
@@ -71,6 +71,7 @@ def create_event():
 
 # ---------------- LIST EVENTS ---------------- #
 @events_bp.route("/", methods=["GET"])
+@events_bp.route("", methods=["GET"])
 @cross_origin(origin="http://localhost:3000", supports_credentials=True)  # Enhance: allows frontend auth cookies
 def get_events():
     """
