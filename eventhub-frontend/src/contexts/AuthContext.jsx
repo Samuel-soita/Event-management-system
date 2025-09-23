@@ -180,5 +180,26 @@ export const AuthProvider = ({ children }) => {
     loading,
   }
 
+  useEffect(() => {
+  console.log("AuthContext: Initializing...");
+  const token = localStorage.getItem("token");
+
+  if (token) {
+    // Try decoding/checking it
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1])); // decode JWT payload
+      if (!payload || !payload.sub) {
+        // ✅ Token is malformed → remove it
+        localStorage.removeItem("token");
+        console.warn("AuthContext: Invalid token found, removed from storage.");
+      }
+    } catch (err) {
+      localStorage.removeItem("token");
+      console.warn("AuthContext: Corrupt token removed.");
+    }
+  }
+}, []);
+
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
