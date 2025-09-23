@@ -56,7 +56,6 @@ api.interceptors.response.use(
 
     // Create a more informative error
     if (error.response) {
-      // Server responded with error status
       const serverMessage =
         error.response.data?.message ||
         error.response.data?.error ||
@@ -68,14 +67,12 @@ api.interceptors.response.use(
       enhancedError.response = error.response.data
       return Promise.reject(enhancedError)
     } else if (error.request) {
-      // Network error
       const networkError = new Error(
         'Network error - please check your connection and server status',
       )
       networkError.status = 0
       return Promise.reject(networkError)
     } else {
-      // Something else
       return Promise.reject(error)
     }
   },
@@ -85,6 +82,12 @@ export const authAPI = {
   login: async (email, password) => {
     try {
       const response = await api.post('/auth/login', { email, password })
+
+      // ✅ FIX: store token immediately so interceptors and getCurrentUser work
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token)
+      }
+
       return response.data
     } catch (error) {
       console.error('Login API error:', error)
@@ -101,14 +104,12 @@ export const authAPI = {
         passwordLength: userData.password?.length,
       })
 
-      // Clean the data before sending
       const cleanUserData = {
         username: userData.username?.trim(),
         email: userData.email?.trim().toLowerCase(),
         password: userData.password,
       }
 
-      // Remove any undefined/empty values
       Object.keys(cleanUserData).forEach((key) => {
         if (!cleanUserData[key]) {
           delete cleanUserData[key]
@@ -116,6 +117,12 @@ export const authAPI = {
       })
 
       const response = await api.post('/auth/register', cleanUserData)
+
+      // ✅ FIX: store token after registration too
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token)
+      }
+
       console.log('Registration successful:', response.data)
       return response.data
     } catch (error) {
@@ -130,7 +137,15 @@ export const authAPI = {
 
   getCurrentUser: async () => {
     try {
-      const response = await api.get('/auth/me')
+      const token = localStorage.getItem('token')
+      if (!token) throw new Error('No token found in localStorage')
+
+      // ✅ FIX: explicitly attach the Bearer token in headers
+      const response = await api.get('/auth/me', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
       return response.data
     } catch (error) {
       console.error('Get current user error:', error)
