@@ -33,9 +33,9 @@ def register():
     db.session.add(user)
     db.session.commit()
     
-    # Create access token for auto-login
+    # ✅ FIX: cast user.id to string for JWT
     access_token = create_access_token(
-        identity=user.id,
+        identity=str(user.id),  # <-- FIXED
         expires_delta=timedelta(days=7),
         additional_claims={"role": user.role}
     )
@@ -60,8 +60,9 @@ def login():
     data = request.json
     user = User.query.filter_by(email=data["email"]).first()
     if user and user.check_password(data["password"]):
+        # ✅ FIX: cast user.id to string
         token = create_access_token(
-            identity=user.id,
+            identity=str(user.id),  # <-- FIXED
             expires_delta=timedelta(hours=24)
         )
         return jsonify({"token": token, "role": user.role}), 200
@@ -75,8 +76,14 @@ def get_current_user():
     """
     Example of a protected route that returns the current user's info
     """
-    user_id = get_jwt_identity()
+    # ✅ FIX: convert back to int before querying
+    user_id = int(get_jwt_identity())  # <-- FIXED
     user = User.query.get(user_id)
     if not user:
         return jsonify({"message": "User not found"}), 404
-    return jsonify({"id": user.id, "username": user.username, "email": user.email, "role": user.role})
+    return jsonify({
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "role": user.role
+    })
