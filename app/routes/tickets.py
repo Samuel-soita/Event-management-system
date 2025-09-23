@@ -40,7 +40,7 @@ def book_ticket():
 @jwt_required()
 def my_tickets():
     """
-    List all tickets booked by the current user
+    List all tickets booked by the current user with event details
     """
     user_id = get_jwt_identity()
     current_user = User.query.get(user_id)
@@ -50,10 +50,18 @@ def my_tickets():
     tickets = Ticket.query.filter_by(user_id=current_user.id).all()
     result = []
     for ticket in tickets:
-        result.append({
+        ticket_data = {
             "id": ticket.id,
             "event_id": ticket.event_id,
             "price": ticket.price,
-            "status": ticket.status
-        })
+            "status": ticket.status,
+            "qr_data": ticket.qr_data,  # Include QR data
+            "created_at": ticket.created_at.isoformat(),
+            "event_title": ticket.event.title if ticket.event else "Event",
+            "event_date": ticket.event.start_time.isoformat() if ticket.event else None,
+            "event_time": ticket.event.start_time.strftime("%H:%M") if ticket.event else "TBA",
+            "event_location": ticket.event.location if ticket.event else "Location TBA"
+        }
+        result.append(ticket_data)
+    
     return jsonify(result), 200

@@ -4,6 +4,8 @@ from app.extensions import db
 from app.models import User, Event, Ticket, Payment, Feedback
 from datetime import datetime, timedelta
 import os
+import secrets
+import hashlib
 
 def setup_database():
     """Ensure database tables exist with correct schema"""
@@ -26,14 +28,19 @@ def setup_database():
         tables = inspector.get_table_names()
         print("Tables created:", tables)
         
-        if 'event' in tables:
-            columns = [col['name'] for col in inspector.get_columns('event')]
-            print("Event table columns:", columns)
+        if 'ticket' in tables:
+            columns = [col['name'] for col in inspector.get_columns('ticket')]
+            print("Ticket table columns:", columns)
         
         return True
 
+def generate_qr_data(ticket_id, user_id, event_id):
+    """Generate unique QR code data for a ticket"""
+    unique_string = f"{ticket_id}-{user_id}-{event_id}-{secrets.token_hex(8)}"
+    return f"TICKET-{hashlib.md5(unique_string.encode()).hexdigest()[:16].upper()}"
+
 def seed_database():
-    """Populate the database with sample data"""
+    """Populate the database with sample data including QR codes"""
     app = create_app()
     
     with app.app_context():
@@ -87,6 +94,12 @@ def seed_database():
                 "email": "organizer@events.com",
                 "role": "user",
                 "password": "password123"
+            },
+            {
+                "username": "sarah_jones",
+                "email": "sarah@example.com",
+                "role": "user",
+                "password": "password123"
             }
         ]
         
@@ -104,58 +117,88 @@ def seed_database():
         db.session.commit()
         print(f"Created {len(users)} users")
         
-        # Create events - using only basic columns to avoid schema issues
+        # Create events with complete data
         print("Creating events...")
         events_data = [
             {
                 "title": "Tech Conference 2024",
-                "description": "Annual technology conference featuring latest innovations",
+                "description": "Annual technology conference featuring latest innovations in AI, Web Development, and Cloud Computing. Join industry leaders for a day of learning and networking.",
                 "location": "Nairobi Convention Center",
                 "start_time": datetime.now() + timedelta(days=7),
                 "end_time": datetime.now() + timedelta(days=7, hours=8),
-                "organizer_id": users[4].id  # event_organizer
+                "category": "conference",
+                "price": 1500.00,
+                "capacity": 200,
+                "organizer_id": users[4].id,  # event_organizer
+                "is_featured": True,
+                "tags": "tech,conference,innovation,programming"
             },
             {
-                "title": "Music Festival",
-                "description": "Live music performance with local artists",
+                "title": "Summer Music Festival",
+                "description": "Live music performance with top local artists. Food, drinks, and amazing vibes for a perfect summer day.",
                 "location": "Carnivore Grounds", 
                 "start_time": datetime.now() + timedelta(days=14),
                 "end_time": datetime.now() + timedelta(days=14, hours=12),
-                "organizer_id": users[4].id
+                "category": "concert",
+                "price": 2500.00,
+                "capacity": 500,
+                "organizer_id": users[4].id,
+                "is_featured": True,
+                "tags": "music,festival,summer,entertainment"
             },
             {
                 "title": "Startup Pitch Competition",
-                "description": "Entrepreneurs pitch ideas to investors",
+                "description": "Entrepreneurs pitch innovative ideas to investors. Great opportunity for networking and funding.",
                 "location": "iHub Nairobi",
                 "start_time": datetime.now() + timedelta(days=21),
                 "end_time": datetime.now() + timedelta(days=21, hours=6),
-                "organizer_id": users[0].id  # admin
+                "category": "networking",
+                "price": 800.00,
+                "capacity": 100,
+                "organizer_id": users[0].id,  # admin
+                "tags": "startup,pitch,investment,business"
+            },
+            {
+                "title": "Web Development Workshop",
+                "description": "Hands-on workshop covering React, Node.js, and modern web development practices.",
+                "location": "Moringa School",
+                "start_time": datetime.now() + timedelta(days=5),
+                "end_time": datetime.now() + timedelta(days=5, hours=6),
+                "category": "workshop",
+                "price": 1200.00,
+                "capacity": 50,
+                "organizer_id": users[4].id,
+                "tags": "webdev,react,programming,workshop"
+            },
+            {
+                "title": "Data Science Meetup",
+                "description": "Monthly meetup for data science enthusiasts. Presentations and networking.",
+                "location": "Nairobi Garage",
+                "start_time": datetime.now() + timedelta(days=3),
+                "end_time": datetime.now() + timedelta(days=3, hours=3),
+                "category": "meetup",
+                "price": 500.00,
+                "capacity": 80,
+                "organizer_id": users[0].id,
+                "tags": "datascience,ai,ml,analytics"
             }
         ]
         
         events = []
         for event_data in events_data:
-            # Try to create event with minimal required fields first
             event = Event(
                 title=event_data["title"],
                 description=event_data["description"],
                 location=event_data["location"],
                 start_time=event_data["start_time"],
                 end_time=event_data["end_time"],
-                organizer_id=event_data["organizer_id"]
+                category=event_data["category"],
+                price=event_data["price"],
+                capacity=event_data["capacity"],
+                organizer_id=event_data["organizer_id"],
+                is_featured=event_data.get("is_featured", False),
+                tags=event_data.get("tags", "")
             )
-            
-            # Try to add optional fields if they exist in the model
-            try:
-                # These will only be added if the columns exist
-                if hasattr(Event, 'category'):
-                    event.category = "General"
-                if hasattr(Event, 'price'):
-                    event.price = 1000.00
-                if hasattr(Event, 'capacity'):
-                    event.capacity = 100
-            except Exception as e:
-                print(f"Note: Could not set optional fields: {e}")
             
             events.append(event)
             db.session.add(event)
@@ -163,40 +206,60 @@ def seed_database():
         db.session.commit()
         print(f"Created {len(events)} events")
         
-        # Create tickets
-        print("Creating tickets...")
+        # Create tickets with QR codes
+        print("Creating tickets with QR codes...")
         tickets_data = [
-            # User 1 tickets
+            # User 1 (john_doe) tickets
             {"event_id": 1, "user_id": 2, "price": 1500.00, "status": "paid"},
             {"event_id": 2, "user_id": 2, "price": 2500.00, "status": "pending"},
+            {"event_id": 4, "user_id": 2, "price": 1200.00, "status": "paid"},
             
-            # User 2 tickets  
+            # User 2 (jane_smith) tickets  
             {"event_id": 1, "user_id": 3, "price": 1500.00, "status": "paid"},
             {"event_id": 3, "user_id": 3, "price": 800.00, "status": "paid"},
+            {"event_id": 5, "user_id": 3, "price": 500.00, "status": "paid"},
             
-            # User 3 tickets
+            # User 3 (mike_wilson) tickets
             {"event_id": 2, "user_id": 4, "price": 2500.00, "status": "paid"},
+            {"event_id": 4, "user_id": 4, "price": 1200.00, "status": "paid"},
+            
+            # User 4 (event_organizer) tickets
+            {"event_id": 1, "user_id": 5, "price": 0.00, "status": "paid"},  # Free ticket for organizer
+            {"event_id": 2, "user_id": 5, "price": 0.00, "status": "paid"},
+            
+            # User 5 (sarah_jones) tickets
+            {"event_id": 3, "user_id": 6, "price": 800.00, "status": "pending"},
+            {"event_id": 5, "user_id": 6, "price": 500.00, "status": "paid"},
         ]
         
-        for ticket_data in tickets_data:
+        tickets = []
+        for i, ticket_data in enumerate(tickets_data, 1):
             ticket = Ticket(
                 event_id=ticket_data["event_id"],
                 user_id=ticket_data["user_id"],
                 price=ticket_data["price"],
-                status=ticket_data["status"]
+                status=ticket_data["status"],
+                qr_data=generate_qr_data(i, ticket_data["user_id"], ticket_data["event_id"])
             )
+            tickets.append(ticket)
             db.session.add(ticket)
         
         db.session.commit()
-        print(f"Created {len(tickets_data)} tickets")
+        print(f"Created {len(tickets)} tickets with QR codes")
         
-        # Create payments
+        # Create payments for paid tickets
         print("Creating payments...")
         payments_data = [
             {"ticket_id": 1, "user_id": 2, "amount": 1500.00, "status": "completed", "transaction_code": "MPESA001"},
-            {"ticket_id": 3, "user_id": 3, "amount": 1500.00, "status": "completed", "transaction_code": "MPESA002"},
-            {"ticket_id": 4, "user_id": 3, "amount": 800.00, "status": "completed", "transaction_code": "MPESA003"},
-            {"ticket_id": 5, "user_id": 4, "amount": 2500.00, "status": "completed", "transaction_code": "MPESA004"},
+            {"ticket_id": 3, "user_id": 2, "amount": 1200.00, "status": "completed", "transaction_code": "MPESA002"},
+            {"ticket_id": 4, "user_id": 3, "amount": 1500.00, "status": "completed", "transaction_code": "MPESA003"},
+            {"ticket_id": 5, "user_id": 3, "amount": 800.00, "status": "completed", "transaction_code": "MPESA004"},
+            {"ticket_id": 6, "user_id": 3, "amount": 500.00, "status": "completed", "transaction_code": "MPESA005"},
+            {"ticket_id": 7, "user_id": 4, "amount": 2500.00, "status": "completed", "transaction_code": "MPESA006"},
+            {"ticket_id": 8, "user_id": 4, "amount": 1200.00, "status": "completed", "transaction_code": "MPESA007"},
+            {"ticket_id": 9, "user_id": 5, "amount": 0.00, "status": "completed", "transaction_code": "FREE001"},
+            {"ticket_id": 10, "user_id": 5, "amount": 0.00, "status": "completed", "transaction_code": "FREE002"},
+            {"ticket_id": 12, "user_id": 6, "amount": 500.00, "status": "completed", "transaction_code": "MPESA008"},
         ]
         
         for payment_data in payments_data:
@@ -215,10 +278,12 @@ def seed_database():
         # Create feedback
         print("Creating feedback...")
         feedback_data = [
-            {"user_id": 2, "event_id": 1, "message": "Great conference! Very informative."},
-            {"user_id": 3, "event_id": 1, "message": "Well organized event. Enjoyed it!"},
-            {"user_id": 4, "event_id": 2, "message": "Amazing performances!"},
-            {"user_id": 3, "event_id": 3, "message": "Inspiring pitches from startups."},
+            {"user_id": 2, "event_id": 1, "message": "Great conference! Very informative sessions about AI and cloud computing."},
+            {"user_id": 3, "event_id": 1, "message": "Well organized event. The speakers were knowledgeable and engaging!"},
+            {"user_id": 4, "event_id": 2, "message": "Amazing performances! The sound quality was excellent."},
+            {"user_id": 3, "event_id": 3, "message": "Inspiring pitches from startups. Made great connections with investors."},
+            {"user_id": 2, "event_id": 4, "message": "Practical workshop. Learned a lot about React best practices."},
+            {"user_id": 6, "event_id": 5, "message": "Great meetup! The presentations on machine learning were insightful."},
         ]
         
         for fb_data in feedback_data:
@@ -232,29 +297,41 @@ def seed_database():
         db.session.commit()
         print(f"Created {len(feedback_data)} feedback entries")
         
-        # Success message
-        print("\n" + "="*50)
-        print("DATABASE SEEDED SUCCESSFULLY!")
-        print("="*50)
+        # Success message with detailed information
+        print("\n" + "="*60)
+        print("DATABASE SEEDED SUCCESSFULLY! 🎉")
+        print("="*60)
         
-        print("\nSample Data Summary:")
-        print(f"- Users: {len(users)}")
-        print(f"- Events: {len(events)}")
-        print(f"- Tickets: {len(tickets_data)}")
-        print(f"- Payments: {len(payments_data)}")
-        print(f"- Feedback entries: {len(feedback_data)}")
+        print("\n📊 Sample Data Summary:")
+        print(f"👥 Users: {len(users)}")
+        print(f"🎪 Events: {len(events)}")
+        print(f"🎫 Tickets: {len(tickets)} (all with QR codes)")
+        print(f"💳 Payments: {len(payments_data)}")
+        print(f"💬 Feedback entries: {len(feedback_data)}")
         
-        print("\nLogin Credentials:")
-        print("Admin: admin@eventify.com / admin123")
-        print("User 1: john@example.com / password123") 
-        print("User 2: jane@example.com / password123")
-        print("User 3: mike@example.com / password123")
-        print("Organizer: organizer@events.com / password123")
+        print("\n🔐 Login Credentials:")
+        print("Admin:      admin@eventify.com / admin123")
+        print("User 1:     john@example.com / password123") 
+        print("User 2:     jane@example.com / password123")
+        print("User 3:     mike@example.com / password123")
+        print("Organizer:  organizer@events.com / password123")
+        print("User 4:     sarah@example.com / password123")
         
-        print("\nNext steps:")
-        print("1. Start your Flask application")
-        print("2. Visit http://localhost:5000")
-        print("3. Login with the credentials above")
+        print("\n🎫 Sample Ticket QR Data:")
+        for i, ticket in enumerate(tickets[:3], 1):  # Show first 3 tickets as examples
+            print(f"Ticket {i}: {ticket.qr_data}")
+        
+        print("\n🚀 Next steps:")
+        print("1. Start your Flask application: flask run")
+        print("2. Start your React frontend: npm run dev")
+        print("3. Visit http://localhost:3000")
+        print("4. Login with the credentials above")
+        print("5. Check the 'Tickets' page to see QR codes in action!")
+        
+        print("\n💡 Testing Tips:")
+        print("- Login as 'john@example.com' to see multiple tickets")
+        print("- Check different ticket statuses (paid, pending)")
+        print("- QR codes are scan-ready and unique for each ticket")
 
 if __name__ == "__main__":
     seed_database()

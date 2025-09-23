@@ -79,6 +79,7 @@ class Event(db.Model):
         }
 
 # -------------------- TICKET MODEL -------------------- #
+# -------------------- TICKET MODEL -------------------- #
 class Ticket(db.Model):
     """
     Represents a ticket booked by a user for an event.
@@ -88,9 +89,26 @@ class Ticket(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     price = db.Column(db.Float, nullable=False)
     status = db.Column(db.String(20), default="pending")  # pending, paid, cancelled
+    qr_data = db.Column(db.String(200), unique=True)  # ADD THIS LINE for QR codes
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     payment = db.relationship("Payment", backref="ticket", uselist=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "event_id": self.event_id,
+            "user_id": self.user_id,
+            "price": self.price,
+            "status": self.status,
+            "qr_data": self.qr_data,  # Include QR data in serialization
+            "created_at": self.created_at.isoformat(),
+            "event": {
+                "title": self.event.title,
+                "start_time": self.event.start_time.isoformat(),
+                "location": self.event.location
+            } if self.event else None
+        }
 
 # -------------------- PAYMENT MODEL -------------------- #
 class Payment(db.Model):
