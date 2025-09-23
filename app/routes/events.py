@@ -46,10 +46,27 @@ def create_event():
         return jsonify({"message": "Title and start_time are required"}), 400
 
     try:
-        start_time = datetime.fromisoformat(start_time_str)
-        end_time = datetime.fromisoformat(end_time_str) if end_time_str else None
-    except ValueError:
-        return jsonify({"message": "Invalid date format. Use ISO format."}), 400
+        start_time = datetime.fromisoformat(start_time_str.replace('Z', '+00:00'))
+        end_time = None
+        if end_time_str:
+            end_time = datetime.fromisoformat(end_time_str.replace('Z', '+00:00'))
+    except ValueError as e:
+        return jsonify({"message": f"Invalid date format: {str(e)}"}), 400
+
+    # Handle registration deadline
+    registration_deadline = None
+    if data.get("registrationDeadline"):
+        try:
+            registration_deadline = datetime.fromisoformat(data.get("registrationDeadline").replace('Z', '+00:00'))
+        except ValueError:
+            pass  # Ignore invalid registration deadline
+
+    # Handle tags (convert list to comma-separated string)
+    tags = data.get("tags", [])
+    if isinstance(tags, list):
+        tags_str = ",".join(tags)
+    else:
+        tags_str = str(tags) if tags else ""
 
     event = Event(
         title=title,
@@ -60,14 +77,28 @@ def create_event():
         category=data.get("category"),
         price=data.get("price"),
         capacity=data.get("capacity"),
-        registration_deadline=datetime.fromisoformat(data.get("registrationDeadline")) if data.get("registrationDeadline") else None,
+        registration_deadline=registration_deadline,
         agenda=data.get("agenda"),
-        organizer_id=current_user.id
+        organizer_id=current_user.id,
+        is_featured=data.get("isFeatured", False),
+        require_approval=data.get("requireApproval", False),
+        tags=tags_str
     )
 
-    db.session.add(event)
-    db.session.commit()
-    return jsonify({"message": "Event created successfully", "event_id": event.id}), 201
+    try:
+        db.session.add(event)
+        db.session.commit()
+        return jsonify({
+            "message": "Event created successfully", 
+            "event_id": event.id,
+            "success": True
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            "message": f"Failed to create event: {str(e)}",
+            "success": False
+        }), 500
 
 # ---------------- LIST EVENTS ---------------- #
 @events_bp.route("/", methods=["GET"])
@@ -95,7 +126,7 @@ def get_events():
             "agenda": getattr(e, "agenda", None),
             "organizer": {
                 "id": getattr(e, "organizer_id", None),
-                "name": e.organizer.name if getattr(e, "organizer", None) else "Organizer"
+                "name": e.organizer.username if getattr(e, "organizer", None) else "Organizer"
             },
             "attendees": [user.id for user in getattr(e, "attendees", [])]
         }
