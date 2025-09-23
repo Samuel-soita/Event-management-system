@@ -15,19 +15,35 @@ import {
   Heart,
   AlertCircle,
   CheckCircle,
+  Edit,
+  Trash2,
+  Loader,
+  DollarSign,
+  Facebook,
+  Twitter,
+  Link2,
+  Mail,
 } from 'lucide-react'
 
 const EventDetails = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { getEventById } = useEvents()
+  const {
+    getEventById,
+    currentEvent,
+    loading,
+    deleteEvent,
+    clearCurrentEvent,
+    registerForEvent,
+    cancelRegistration,
+  } = useEvents()
 
-  const [event, setEvent] = useState(null)
   const [isRegistered, setIsRegistered] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showRegistrationForm, setShowRegistrationForm] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [showShareMenu, setShowShareMenu] = useState(false)
   const [registrationData, setRegistrationData] = useState({
     ticketType: 'general',
     quantity: 1,
@@ -36,39 +52,184 @@ const EventDetails = () => {
   })
 
   useEffect(() => {
-    // Simulate API call
-    setTimeout(() => {
-      const foundEvent = getEventById(parseInt(id))
-      if (foundEvent) {
-        setEvent(foundEvent)
-        setIsRegistered(foundEvent.attendees?.includes(user?.id) || false)
-      } else {
-        setError('Event not found')
+    let isMounted = true
+
+    const fetchEvent = async () => {
+      if (id) {
+        try {
+          const eventData = await getEventById(id)
+          if (isMounted && eventData) {
+            setIsRegistered(eventData.attendees?.includes(user?.id) || false)
+          }
+        } catch (error) {
+          if (isMounted) {
+            setError('Event not found')
+          }
+        }
       }
-      setLoading(false)
-    }, 1000)
+    }
+
+    fetchEvent()
+
+    return () => {
+      isMounted = false
+      clearCurrentEvent()
+    }
   }, [id, user])
 
   const handleRegister = async (e) => {
     e.preventDefault()
-    // Simulate registration
-    setLoading(true)
-    setTimeout(() => {
-      setIsRegistered(true)
-      setShowRegistrationForm(false)
-      setLoading(false)
-    }, 2000)
+    setError('')
+
+    try {
+      const result = await registerForEvent(id, registrationData)
+      if (result.success) {
+        setIsRegistered(true)
+        setShowRegistrationForm(false)
+        // Refresh event data
+        await getEventById(id)
+      } else {
+        setError(result.error || 'Failed to register for event')
+      }
+    } catch (error) {
+      setError('Error registering for event')
+    }
   }
 
   const handleCancelRegistration = async () => {
-    setLoading(true)
-    setTimeout(() => {
-      setIsRegistered(false)
-      setLoading(false)
-    }, 1000)
+    setError('')
+
+    try {
+      const result = await cancelRegistration(id)
+      if (result.success) {
+        setIsRegistered(false)
+        // Refresh event data
+        await getEventById(id)
+      } else {
+        setError(result.error || 'Failed to cancel registration')
+      }
+    } catch (error) {
+      setError('Error canceling registration')
+    }
   }
 
-  if (loading) {
+  const handleViewTickets = () => {
+    if (user) {
+      navigate('/tickets')
+    } else {
+      navigate('/login')
+    }
+  }
+
+  const handleDelete = async () => {
+    if (
+      !window.confirm('Are you sure you want to delete this event? This action cannot be undone.')
+    ) {
+      return
+    }
+
+    setIsDeleting(true)
+    try {
+      const result = await deleteEvent(id)
+      if (result.success) {
+        navigate('/events')
+      } else {
+        setError('Failed to delete event')
+      }
+    } catch (error) {
+      setError('Failed to delete event')
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  const handleShare = (platform) => {
+    const eventUrl = window.location.href
+    const text = `Check out this event: ${currentEvent?.title}`
+
+    switch (platform) {
+      case 'facebook':
+        window.open(
+          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(eventUrl)}`,
+          '_blank',
+        )
+        break
+      case 'twitter':
+        window.open(
+          `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+            text,
+          )}&url=${encodeURIComponent(eventUrl)}`,
+          '_blank',
+        )
+        break
+      case 'copy':
+        navigator.clipboard.writeText(eventUrl)
+        alert('Event link copied to clipboard!')
+        break
+      case 'email':
+        window.open(
+          `mailto:?subject=${encodeURIComponent(currentEvent?.title)}&body=${encodeURIComponent(
+            `${text}\n\n${eventUrl}`,
+          )}`,
+          '_blank',
+        )
+        break
+      default:
+        break
+    }
+    setShowShareMenu(false)
+  }
+
+  const getCategoryColor = (category) => {
+    const colors = {
+      concert: 'bg-concert',
+      conference: 'bg-conference',
+      workshop: 'bg-workshop',
+      meetup: 'bg-meetup',
+      sports: 'bg-sports',
+    }
+    return colors[category] || 'bg-primary'
+  }
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'TBD'
+    return new Date(dateString).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  const formatTime = (dateString) => {
+    if (!dateString) return 'TBD'
+    return new Date(dateString).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+  }
+
+  const getAttendeeCount = () => {
+    return currentEvent?.attendees?.length || 0
+  }
+
+  const getAvailableSpots = () => {
+    if (!currentEvent?.capacity) return 'Unlimited'
+    return Math.max(0, currentEvent.capacity - getAttendeeCount())
+  }
+
+  const isPastEvent = () => {
+    if (!currentEvent?.start_time) return false
+    return new Date(currentEvent.start_time) < new Date()
+  }
+
+  const isRegistrationClosed = () => {
+    if (!currentEvent?.registration_deadline) return false
+    return new Date(currentEvent.registration_deadline) < new Date()
+  }
+
+  if (loading && !currentEvent) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
@@ -76,7 +237,7 @@ const EventDetails = () => {
     )
   }
 
-  if (error) {
+  if (error && !currentEvent) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -91,18 +252,7 @@ const EventDetails = () => {
     )
   }
 
-  if (!event) return null
-
-  const getCategoryColor = (category) => {
-    const colors = {
-      concert: 'bg-concert',
-      conference: 'bg-conference',
-      workshop: 'bg-workshop',
-      meetup: 'bg-meetup',
-      sports: 'bg-sports',
-    }
-    return colors[category] || 'bg-primary'
-  }
+  if (!currentEvent) return null
 
   return (
     <div className="min-h-screen py-8">
@@ -116,91 +266,173 @@ const EventDetails = () => {
           Back to Events
         </button>
 
-        {/* Event Header */}
-        <div className="card p-8 mb-8 animate-fade-in-up">
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="aspect-video bg-gradient-to-r from-primary to-secondary rounded-lg flex items-center justify-center text-white text-6xl">
-              <Tag />
+        {/* Enhanced Event Header */}
+        <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-8 animate-fade-in-up">
+          <div className={`h-4 ${getCategoryColor(currentEvent.category)}`}></div>
+          <div className="p-8">
+            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-6">
+              <div className="flex-1">
+                <div className="flex items-center gap-4 mb-4">
+                  <span
+                    className={`px-3 py-1 rounded-full text-sm font-semibold ${getCategoryColor(
+                      currentEvent.category,
+                    )} text-white`}
+                  >
+                    {currentEvent.category || 'Event'}
+                  </span>
+                  {currentEvent.is_featured && (
+                    <span className="px-3 py-1 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800">
+                      Featured
+                    </span>
+                  )}
+                  {isPastEvent() && (
+                    <span className="px-3 py-1 rounded-full text-sm font-semibold bg-gray-100 text-gray-800">
+                      Past Event
+                    </span>
+                  )}
+                  {isRegistrationClosed() && (
+                    <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-100 text-red-800">
+                      Registration Closed
+                    </span>
+                  )}
+                </div>
+                <h1 className="text-4xl font-bold text-secondary mb-4">{currentEvent.title}</h1>
+                <p className="text-xl text-gray-600 leading-relaxed">{currentEvent.description}</p>
+              </div>
+
+              {/* Action Buttons for Admin */}
+              {user?.role === 'admin' && (
+                <div className="flex gap-2 mt-4 lg:mt-0">
+                  <Link
+                    to={`/events/${currentEvent.id}/edit`}
+                    className="btn btn-outline border-gray-300 text-gray-700 flex items-center gap-2"
+                  >
+                    <Edit className="h-4 w-4" />
+                    Edit
+                  </Link>
+                  <button
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                    className="btn btn-outline border-red-300 text-red-600 flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {isDeleting ? (
+                      <Loader className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
+                    Delete
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span
-                  className={`px-3 py-1 rounded-full text-sm font-semibold ${getCategoryColor(
-                    event.category,
-                  )} text-white`}
-                >
-                  {event.category}
-                </span>
-                <div className="flex space-x-2">
-                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <Heart className="h-5 w-5 text-gray-600" />
-                  </button>
-                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <Share2 className="h-5 w-5 text-gray-600" />
-                  </button>
+            {/* Key Information Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <Calendar className="h-6 w-6 text-primary" />
+                <div>
+                  <p className="text-sm text-gray-600">Date</p>
+                  <p className="font-semibold">{formatDate(currentEvent.start_time)}</p>
                 </div>
               </div>
 
-              <h1 className="text-3xl font-bold text-secondary mb-4">{event.title}</h1>
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <Clock className="h-6 w-6 text-primary" />
+                <div>
+                  <p className="text-sm text-gray-600">Time</p>
+                  <p className="font-semibold">{formatTime(currentEvent.start_time)}</p>
+                  {currentEvent.end_time && (
+                    <p className="text-sm text-gray-600">to {formatTime(currentEvent.end_time)}</p>
+                  )}
+                </div>
+              </div>
 
-              <div className="space-y-3 mb-6">
-                <div className="flex items-center text-gray-600">
-                  <Calendar className="h-5 w-5 mr-3" />
-                  <span>
-                    {new Date(event.date).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </span>
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <MapPin className="h-6 w-6 text-primary" />
+                <div>
+                  <p className="text-sm text-gray-600">Location</p>
+                  <p className="font-semibold">{currentEvent.location || 'TBD'}</p>
                 </div>
-                <div className="flex items-center text-gray-600">
-                  <Clock className="h-5 w-5 mr-3" />
-                  <span>{event.time || 'All day'}</span>
+              </div>
+
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <DollarSign className="h-6 w-6 text-primary" />
+                <div>
+                  <p className="text-sm text-gray-600">Price</p>
+                  <p className="font-semibold">${currentEvent.price || 'Free'}</p>
                 </div>
-                <div className="flex items-center text-gray-600">
-                  <MapPin className="h-5 w-5 mr-3" />
-                  <span>{event.location}</span>
+              </div>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg animate-fade-in-up">
+                <div className="flex items-center text-red-700">
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  <span>{error}</span>
                 </div>
-                <div className="flex items-center text-gray-600">
-                  <Users className="h-5 w-5 mr-3" />
-                  <span>{event.attendees} people attending</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Ticket className="h-5 w-5 mr-3" />
-                  <span className="text-2xl font-bold text-primary">${event.price}</span>
-                </div>
+              </div>
+            )}
+
+            {/* Registration Section */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 bg-primary bg-opacity-5 rounded-lg">
+              <div>
+                <h3 className="text-lg font-semibold text-secondary mb-2">
+                  Ready to join this event?
+                </h3>
+                <p className="text-gray-600">Register now to secure your spot!</p>
               </div>
 
               {isRegistered ? (
-                <div className="space-y-4">
-                  <div className="flex items-center text-green-600 bg-green-50 p-4 rounded-lg">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex items-center text-green-600 bg-green-50 p-3 rounded-lg">
                     <CheckCircle className="h-5 w-5 mr-2" />
                     <span>You are registered for this event!</span>
                   </div>
-                  <div className="flex space-x-3">
-                    <Link to="/tickets" className="btn btn-primary flex-1">
-                      View Ticket
-                    </Link>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleViewTickets}
+                      className="btn btn-primary flex items-center gap-2"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      View My Tickets
+                    </button>
                     <button
                       onClick={handleCancelRegistration}
                       disabled={loading}
-                      className="btn btn-outline border-gray-300 text-gray-700 flex-1"
+                      className="btn btn-outline border-gray-300 text-gray-700"
                     >
                       {loading ? 'Cancelling...' : 'Cancel Registration'}
                     </button>
                   </div>
                 </div>
               ) : (
-                <button
-                  onClick={() => setShowRegistrationForm(true)}
-                  disabled={!user}
-                  className="btn btn-secondary w-full py-3"
-                >
-                  {user ? 'Register Now' : 'Sign in to Register'}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => setShowRegistrationForm(true)}
+                    disabled={
+                      !user || isPastEvent() || isRegistrationClosed() || getAvailableSpots() === 0
+                    }
+                    className="btn btn-secondary py-3 px-6"
+                  >
+                    {!user
+                      ? 'Sign in to Register'
+                      : isPastEvent()
+                      ? 'Event Ended'
+                      : isRegistrationClosed()
+                      ? 'Registration Closed'
+                      : getAvailableSpots() === 0
+                      ? 'Event Full'
+                      : 'Register Now'}
+                  </button>
+                  <button
+                    onClick={handleViewTickets}
+                    className="btn btn-outline border-gray-300 text-gray-700 py-3 px-6 flex items-center gap-2"
+                  >
+                    <Ticket className="h-4 w-4" />
+                    View My Tickets
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -210,48 +442,65 @@ const EventDetails = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Description */}
-            <div className="card p-6 animate-fade-in-up">
-              <h2 className="text-2xl font-semibold text-secondary mb-4">About this event</h2>
-              <p className="text-gray-700 leading-relaxed">{event.description}</p>
-            </div>
-
             {/* Agenda */}
-            {event.agenda && (
+            {currentEvent.agenda && (
               <div className="card p-6 animate-fade-in-up">
                 <h2 className="text-2xl font-semibold text-secondary mb-4">Event Agenda</h2>
-                <div className="space-y-4">
-                  {event.agenda.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg"
-                    >
-                      <div className="bg-primary text-white px-3 py-1 rounded-full text-sm font-semibold min-w-[100px] text-center">
-                        {item.time}
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-gray-900">{item.title}</h3>
-                        <p className="text-gray-600 text-sm">{item.description}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="prose max-w-none">
+                  <p className="text-gray-700 whitespace-pre-wrap">{currentEvent.agenda}</p>
                 </div>
               </div>
             )}
+
+            {/* Full Description */}
+            <div className="card p-6 animate-fade-in-up">
+              <h2 className="text-2xl font-semibold text-secondary mb-4">About This Event</h2>
+              <div className="prose max-w-none">
+                <p className="text-gray-700 leading-relaxed">{currentEvent.description}</p>
+              </div>
+            </div>
+
+            {/* Quick Actions Card */}
+            <div className="card p-6 animate-fade-in-up">
+              <h2 className="text-2xl font-semibold text-secondary mb-4">Quick Actions</h2>
+              <div className="grid md:grid-cols-2 gap-4">
+                <button
+                  onClick={handleViewTickets}
+                  className="btn btn-outline border-gray-300 text-gray-700 py-4 flex items-center justify-center space-x-3 hover:bg-gray-50"
+                >
+                  <Ticket className="h-6 w-6" />
+                  <div className="text-left">
+                    <div className="font-semibold">View Tickets</div>
+                    <div className="text-sm text-gray-600">Check your event tickets</div>
+                  </div>
+                </button>
+
+                <Link
+                  to="/events"
+                  className="btn btn-outline border-gray-300 text-gray-700 py-4 flex items-center justify-center space-x-3 hover:bg-gray-50"
+                >
+                  <Calendar className="h-6 w-6" />
+                  <div className="text-left">
+                    <div className="font-semibold">Browse Events</div>
+                    <div className="text-sm text-gray-600">Find more events</div>
+                  </div>
+                </Link>
+              </div>
+            </div>
 
             {/* Organizer */}
             <div className="card p-6 animate-fade-in-up">
               <h2 className="text-2xl font-semibold text-secondary mb-4">Organizer</h2>
               <div className="flex items-center space-x-4">
                 <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-xl">
-                  {event.organizer?.name?.charAt(0) || 'O'}
+                  {currentEvent.organizer?.name?.charAt(0) || 'O'}
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">
-                    {event.organizer?.name || 'Event Organizer'}
+                    {currentEvent.organizer?.name || 'Event Organizer'}
                   </h3>
                   <p className="text-gray-600">
-                    {event.organizer?.bio || 'Professional event organizer'}
+                    {currentEvent.organizer?.bio || 'Professional event organizer'}
                   </p>
                 </div>
               </div>
@@ -265,7 +514,7 @@ const EventDetails = () => {
               <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 animate-fade-in-up">
                 <div className="bg-white rounded-lg max-w-md w-full p-6 animate-bounce-in">
                   <h3 className="text-xl font-semibold text-secondary mb-4">
-                    Register for {event.title}
+                    Register for {currentEvent.title}
                   </h3>
 
                   <form onSubmit={handleRegister} className="space-y-4">
@@ -280,9 +529,13 @@ const EventDetails = () => {
                         }
                         className="form-control"
                       >
-                        <option value="general">General Admission - ${event.price}</option>
-                        <option value="vip">VIP Pass - ${event.price * 2}</option>
-                        <option value="student">Student Ticket - ${event.price * 0.5}</option>
+                        <option value="general">
+                          General Admission - ${currentEvent.price || 'Free'}
+                        </option>
+                        <option value="vip">VIP Pass - ${(currentEvent.price || 0) * 2}</option>
+                        <option value="student">
+                          Student Ticket - ${(currentEvent.price || 0) * 0.5}
+                        </option>
                       </select>
                     </div>
 
@@ -328,39 +581,98 @@ const EventDetails = () => {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Capacity:</span>
-                  <span className="font-semibold">{event.capacity || 'Unlimited'} spots</span>
+                  <span className="font-semibold">
+                    {currentEvent.capacity || 'Unlimited'} spots
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Available:</span>
                   <span className="font-semibold text-green-600">
-                    {event.capacity ? event.capacity - event.attendees : 'Unlimited'} spots left
+                    {getAvailableSpots()} spots left
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Registration Deadline:</span>
                   <span className="font-semibold">
-                    {event.registrationDeadline
-                      ? new Date(event.registrationDeadline).toLocaleDateString()
+                    {currentEvent.registration_deadline
+                      ? formatDate(currentEvent.registration_deadline)
                       : 'Until full'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Approval Required:</span>
+                  <span className="font-semibold">
+                    {currentEvent.require_approval ? 'Yes' : 'No'}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Share Event */}
+            {/* Enhanced Share Event */}
             <div className="card p-6 animate-fade-in-up">
               <h3 className="font-semibold text-gray-900 mb-4">Share this event</h3>
-              <div className="flex space-x-2">
-                <button className="flex-1 btn btn-outline border-gray-300 text-gray-700 text-sm py-2">
-                  <Share2 className="h-4 w-4 inline mr-1" />
-                  Share
+              <div className="relative">
+                <button
+                  onClick={() => setShowShareMenu(!showShareMenu)}
+                  className="w-full btn btn-outline border-gray-300 text-gray-700 py-3 flex items-center justify-center gap-2"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Share Event
                 </button>
-                <button className="flex-1 btn btn-outline border-gray-300 text-gray-700 text-sm py-2">
-                  <User className="h-4 w-4 inline mr-1" />
-                  Invite
-                </button>
+
+                {showShareMenu && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 animate-fade-in-up">
+                    <div className="p-3 grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => handleShare('facebook')}
+                        className="flex items-center gap-2 p-3 hover:bg-blue-50 rounded-lg text-blue-600"
+                      >
+                        <Facebook className="h-4 w-4" />
+                        Facebook
+                      </button>
+                      <button
+                        onClick={() => handleShare('twitter')}
+                        className="flex items-center gap-2 p-3 hover:bg-blue-50 rounded-lg text-blue-400"
+                      >
+                        <Twitter className="h-4 w-4" />
+                        Twitter
+                      </button>
+                      <button
+                        onClick={() => handleShare('copy')}
+                        className="flex items-center gap-2 p-3 hover:bg-gray-50 rounded-lg text-gray-600"
+                      >
+                        <Link2 className="h-4 w-4" />
+                        Copy Link
+                      </button>
+                      <button
+                        onClick={() => handleShare('email')}
+                        className="flex items-center gap-2 p-3 hover:bg-gray-50 rounded-lg text-gray-600"
+                      >
+                        <Mail className="h-4 w-4" />
+                        Email
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* Tags */}
+            {currentEvent.tags && (
+              <div className="card p-6 animate-fade-in-up">
+                <h3 className="font-semibold text-gray-900 mb-4">Tags</h3>
+                <div className="flex flex-wrap gap-2">
+                  {currentEvent.tags.split(',').map((tag, index) => (
+                    <span
+                      key={index}
+                      className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
+                    >
+                      {tag.trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
