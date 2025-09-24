@@ -1,10 +1,22 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { Calendar, Ticket, Users, Star, Settings, Bell, TrendingUp, Eye, Edit3 } from 'lucide-react'
+import {
+  Calendar,
+  Ticket,
+  Users,
+  Star,
+  Settings,
+  Bell,
+  TrendingUp,
+  Eye,
+  Edit3,
+  Save,
+  X,
+} from 'lucide-react'
 
 const Dashboard = () => {
-  const { user } = useAuth()
+  const { user, updateProfile } = useAuth()
   const [stats, setStats] = useState({
     upcomingEvents: 0,
     pastEvents: 0,
@@ -13,6 +25,13 @@ const Dashboard = () => {
   })
   const [recentEvents, setRecentEvents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [profileData, setProfileData] = useState({
+    username: '',
+    email: '',
+  })
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveMessage, setSaveMessage] = useState('')
 
   useEffect(() => {
     // Simulate data loading
@@ -50,6 +69,16 @@ const Dashboard = () => {
     }, 1000)
   }, [])
 
+  // Initialize profile data when user data is available
+  useEffect(() => {
+    if (user) {
+      setProfileData({
+        username: user.username || '',
+        email: user.email || '',
+      })
+    }
+  }, [user])
+
   const getStatusColor = (status) => {
     const colors = {
       confirmed: 'text-green-600 bg-green-50',
@@ -68,6 +97,61 @@ const Dashboard = () => {
       sports: 'bg-sports',
     }
     return colors[type] || 'bg-primary'
+  }
+
+  const handleEditToggle = () => {
+    if (isEditing) {
+      // Reset form when canceling
+      setProfileData({
+        username: user.username || '',
+        email: user.email || '',
+      })
+      setSaveMessage('')
+    }
+    setIsEditing(!isEditing)
+  }
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target
+    setProfileData((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
+  }
+
+  const handleSaveProfile = async () => {
+    if (!profileData.username.trim()) {
+      setSaveMessage('Please enter a username')
+      return
+    }
+
+    if (!profileData.email.trim()) {
+      setSaveMessage('Please enter an email address')
+      return
+    }
+
+    setIsSaving(true)
+    setSaveMessage('')
+
+    try {
+      const result = await updateProfile(profileData)
+
+      if (result.success) {
+        setSaveMessage('Profile updated successfully!')
+        setIsEditing(false)
+
+        // Clear success message after 3 seconds
+        setTimeout(() => {
+          setSaveMessage('')
+        }, 3000)
+      } else {
+        setSaveMessage(result.error || 'Failed to update profile')
+      }
+    } catch (error) {
+      setSaveMessage(error.message || 'Failed to update profile. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   if (loading) {
@@ -199,7 +283,7 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Quick Actions */}
+          {/* Quick Actions & Profile Section */}
           <div className="space-y-6">
             <div className="card p-6 animate-fade-in-up">
               <h3 className="font-semibold text-gray-900 mb-4">Quick Actions</h3>
@@ -228,40 +312,158 @@ const Dashboard = () => {
               </div>
             </div>
 
-            {/* Profile Summary */}
+            {/* Profile Summary with Edit Functionality */}
             <div className="card p-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-gray-900">Profile Information</h3>
+                <div className="flex space-x-2">
+                  {isEditing ? (
+                    <>
+                      <button
+                        onClick={handleSaveProfile}
+                        disabled={isSaving}
+                        className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
+                        title="Save Changes"
+                      >
+                        <Save className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={handleEditToggle}
+                        disabled={isSaving}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                        title="Cancel"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={handleEditToggle}
+                      className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                      title="Edit Profile"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Save Message */}
+              {saveMessage && (
+                <div
+                  className={`mb-4 p-3 rounded-lg text-sm ${
+                    saveMessage.includes('success')
+                      ? 'bg-green-50 text-green-700 border border-green-200'
+                      : 'bg-red-50 text-red-700 border border-red-200'
+                  }`}
+                >
+                  {saveMessage}
+                </div>
+              )}
+
               <div className="flex items-center space-x-4 mb-4">
                 <div className="w-16 h-16 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center text-white font-semibold text-xl">
-                  {user?.username?.charAt(0).toUpperCase() || 'U'}
+                  {profileData.username?.charAt(0).toUpperCase() || 'U'}
                 </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">{user?.username}</h3>
-                  <p className="text-sm text-gray-600">{user?.email}</p>
+                <div className="flex-1">
+                  {isEditing ? (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Username
+                        </label>
+                        <input
+                          type="text"
+                          name="username"
+                          value={profileData.username}
+                          onChange={handleInputChange}
+                          className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                          placeholder="Username"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Email
+                        </label>
+                        <input
+                          type="email"
+                          name="email"
+                          value={profileData.email}
+                          onChange={handleInputChange}
+                          className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                          placeholder="Email"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="font-semibold text-gray-900">{profileData.username}</h3>
+                      <p className="text-sm text-gray-600">{profileData.email}</p>
+                      <p className="text-xs text-gray-500 capitalize mt-1">Role: {user?.role}</p>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Member since:</span>
-                  <span className="font-medium">Jan 2024</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Events attended:</span>
-                  <span className="font-medium">12</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Average rating:</span>
-                  <span className="font-medium flex items-center">
-                    <Star className="h-4 w-4 text-yellow-400 fill-current mr-1" />
-                    4.8
-                  </span>
-                </div>
+              <div className="space-y-3">
+                {!isEditing && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 text-sm">Member since:</span>
+                      <span className="font-medium text-sm">
+                        {user?.created_at
+                          ? new Date(user.created_at).toLocaleDateString()
+                          : 'Jan 2024'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 text-sm">Events attended:</span>
+                      <span className="font-medium text-sm">12</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 text-sm">Average rating:</span>
+                      <span className="font-medium text-sm flex items-center">
+                        <Star className="h-4 w-4 text-yellow-400 fill-current mr-1" />
+                        4.8
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
-              <button className="w-full mt-4 btn btn-outline border-gray-300 text-gray-700 flex items-center justify-center space-x-2">
-                <Edit3 className="h-4 w-4" />
-                <span>Edit Profile</span>
-              </button>
+              {!isEditing && (
+                <button
+                  onClick={handleEditToggle}
+                  className="w-full mt-4 btn btn-outline border-gray-300 text-gray-700 flex items-center justify-center space-x-2 py-2 text-sm"
+                >
+                  <Edit3 className="h-4 w-4" />
+                  <span>Edit Profile</span>
+                </button>
+              )}
+
+              {isEditing && (
+                <div className="flex space-x-3 mt-4">
+                  <button
+                    onClick={handleSaveProfile}
+                    disabled={isSaving}
+                    className="flex-1 bg-primary text-white py-2 rounded-lg hover:bg-secondary transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+                  >
+                    {isSaving ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+                  </button>
+                  <button
+                    onClick={handleEditToggle}
+                    disabled={isSaving}
+                    className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
