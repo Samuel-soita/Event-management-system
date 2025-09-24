@@ -199,7 +199,7 @@ export const eventAPI = {
     api.post(`/events/${eventId}/register`, registrationData).then((res) => res.data),
 
   cancelRegistration: (eventId) =>
-    api.delete(`/events/${eventId}/register`).then((res) => res.data),
+    api.post(`/events/${eventId}/cancel`, {}).then((res) => res.data),
 }
 
 export const ticketAPI = {
