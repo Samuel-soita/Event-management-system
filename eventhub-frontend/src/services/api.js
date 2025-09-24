@@ -164,6 +164,26 @@ export const authAPI = {
   },
 }
 
+export const feedbackAPI = {
+  // Submit feedback
+  submitFeedback: async (feedbackData) => {
+    const response = await api.post('/feedback/submit', feedbackData)
+    return response.data
+  },
+
+  // Get all feedback (admin only)
+  getFeedback: async () => {
+    const response = await api.get('/feedback/')
+    return response.data
+  },
+
+  // Get user's own feedback
+  getMyFeedback: async () => {
+    const response = await api.get('/feedback/my')
+    return response.data
+  },
+}
+
 export const eventAPI = {
   getEvents: (filters = {}) => api.get('/events', { params: filters }).then((res) => res.data),
 

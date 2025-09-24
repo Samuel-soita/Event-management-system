@@ -56,3 +56,26 @@ def list_feedback():
             "created_at": fb.created_at.isoformat() if fb.created_at else None
         })
     return jsonify(result), 200
+
+@feedback_bp.route("/my", methods=["GET"])
+@jwt_required()
+def get_my_feedback():
+    """
+    Get current user's feedback
+    """
+    user_id = get_jwt_identity()
+    current_user = User.query.get(user_id)
+    if not current_user:
+        return jsonify({"message": "User not found"}), 404
+
+    feedbacks = Feedback.query.filter_by(user_id=current_user.id).all()
+    result = []
+    for fb in feedbacks:
+        result.append({
+            "id": fb.id,
+            "user_id": fb.user_id,
+            "event_id": fb.event_id,
+            "message": fb.message,
+            "created_at": fb.created_at.isoformat() if fb.created_at else None
+        })
+    return jsonify(result), 200

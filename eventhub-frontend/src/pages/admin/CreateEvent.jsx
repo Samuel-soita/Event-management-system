@@ -79,34 +79,50 @@ const CreateEvent = () => {
     }
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
+const handleSubmit = async (e) => {
+  e.preventDefault()
+  setLoading(true)
+  setError('')
 
-    try {
-      const eventData = {
-        ...formData,
-        ticketTypes: ticketTypes.filter((ticket) => ticket.type && ticket.price),
-        tags: formData.tags
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter((tag) => tag),
-      }
+  try {
+    // Combine date and time into ISO strings for backend
+    const start_time =
+      formData.date && formData.time ? `${formData.date}T${formData.time}:00` : null
 
-      const result = await createEvent(eventData)
-      if (result.success) {
-        navigate('/admin/events')
-      } else {
-        setError(result.error || 'Failed to create event')
-      }
-    } catch (error) {
-      setError('An unexpected error occurred')
-    } finally {
-      setLoading(false)
+    const end_time =
+      formData.date && formData.endTime ? `${formData.date}T${formData.endTime}:00` : null
+
+    const eventData = {
+      title: formData.title,
+      description: formData.description,
+      category: formData.category,
+      location: formData.location,
+      capacity: parseInt(formData.capacity) || null,
+      price: parseFloat(formData.price) || 0,
+      start_time: start_time,
+      end_time: end_time,
+      registrationDeadline: formData.registrationDeadline || null,
+      isFeatured: formData.isFeatured,
+      requireApproval: formData.requireApproval,
+      tags: formData.tags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter((tag) => tag),
+      ticketTypes: ticketTypes.filter((ticket) => ticket.type && ticket.price),
     }
-  }
 
+    const result = await createEvent(eventData)
+    if (result.success) {
+      navigate('/admin/events')
+    } else {
+      setError(result.error || 'Failed to create event')
+    }
+  } catch (error) {
+    setError('An unexpected error occurred: ' + error.message)
+  } finally {
+    setLoading(false)
+  }
+}
   const categories = [
     { value: '', label: 'Select Category' },
     { value: 'conference', label: 'Conference' },
