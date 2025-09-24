@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react'
+import { notificationAPI } from '../services/notificationAPI'
 
 const NotificationContext = createContext()
 
@@ -13,109 +14,96 @@ export const useNotifications = () => {
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
+  const [loading, setLoading] = useState(true)
 
-  // Load notifications from localStorage when component mounts
+  // Load from API on mount
   useEffect(() => {
-    const savedNotifications = localStorage.getItem('eventhub_notifications')
-    if (savedNotifications) {
+    const fetchNotifications = async () => {
       try {
-        const parsedNotifications = JSON.parse(savedNotifications)
-        setNotifications(parsedNotifications)
+        const data = await notificationAPI.getNotifications({ limit: 50 })
+        setNotifications(data.notifications || [])
+        setUnreadCount(data.unread_count || 0)
 
-        // Calculate unread count
-        const unread = parsedNotifications.filter((notif) => !notif.is_read).length
-        setUnreadCount(unread)
+        // Cache in localStorage (optional)
+        localStorage.setItem('eventhub_notifications', JSON.stringify(data.notifications || []))
       } catch (error) {
-        console.error('Error loading notifications from localStorage:', error)
+        console.error('Error loading notifications:', error)
+
+        // Fallback to cached notifications
+        const saved = localStorage.getItem('eventhub_notifications')
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          setNotifications(parsed)
+          const unread = parsed.filter((n) => !n.is_read).length
+          setUnreadCount(unread)
+        }
+      } finally {
+        setLoading(false)
       }
     }
+
+    fetchNotifications()
   }, [])
 
-  // Save to localStorage whenever notifications change
-  useEffect(() => {
-    localStorage.setItem('eventhub_notifications', JSON.stringify(notifications))
-  }, [notifications])
+  // Mark a notification as read
+  const markAsRead = async (id) => {
+    try {
+      await notificationAPI.markAsRead(id)
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
+      )
+      setUnreadCount((prev) => Math.max(0, prev - 1))
+    } catch (err) {
+      console.error('Error marking as read:', err)
+    }
+  }
 
-  // Add a new notification
+  // Mark all notifications as read
+  const markAllAsRead = async () => {
+    try {
+      await notificationAPI.markAllAsRead()
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+      setUnreadCount(0)
+    } catch (err) {
+      console.error('Error marking all as read:', err)
+    }
+  }
+
+  // Delete a notification
+  const deleteNotification = async (id) => {
+    try {
+      await notificationAPI.deleteNotification(id)
+      setNotifications((prev) => prev.filter((n) => n.id !== id))
+      setUnreadCount((prev) => Math.max(0, prev - 1))
+    } catch (err) {
+      console.error('Error deleting notification:', err)
+    }
+  }
+
+  // Add new notification (frontend push or real-time event)
   const addNotification = (notification) => {
     const newNotification = {
-      id: Date.now() + Math.random(), // Unique ID
+      id: notification.id || Date.now(),
       title: notification.title,
       message: notification.message,
       type: notification.type || 'info',
       is_read: false,
-      created_at: new Date().toISOString(),
+      created_at: notification.created_at || new Date().toISOString(),
       time_ago: 'Just now',
     }
-
-    setNotifications((prev) => {
-      const newNotifications = [newNotification, ...prev]
-      // Keep only last 50 notifications to prevent storage bloat
-      return newNotifications.slice(0, 50)
-    })
+    setNotifications((prev) => [newNotification, ...prev].slice(0, 50))
     setUnreadCount((prev) => prev + 1)
   }
 
-  // Mark a notification as read
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((notif) => (notif.id === id ? { ...notif, is_read: true } : notif)),
-    )
-    setUnreadCount((prev) => Math.max(0, prev - 1))
-  }
-
-  // Mark all notifications as read
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((notif) => ({ ...notif, is_read: true })))
-    setUnreadCount(0)
-  }
-
-  // Delete a single notification
-  const deleteNotification = (id) => {
-    const notificationToDelete = notifications.find((notif) => notif.id === id)
-    setNotifications((prev) => prev.filter((notif) => notif.id !== id))
-
-    // Update unread count if the deleted notification was unread
-    if (notificationToDelete && !notificationToDelete.is_read) {
-      setUnreadCount((prev) => Math.max(0, prev - 1))
-    }
-  }
-
-  // Clear all notifications
   const clearAll = () => {
     setNotifications([])
     setUnreadCount(0)
   }
 
-  // Auto-update time ago every minute
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNotifications((prev) =>
-        prev.map((notif) => ({
-          ...notif,
-          time_ago: getTimeAgo(notif.created_at),
-        })),
-      )
-    }, 60000) // Update every minute
-
-    return () => clearInterval(interval)
-  }, [])
-
-  // Helper function to calculate time ago
-  const getTimeAgo = (createdAt) => {
-    const now = new Date()
-    const created = new Date(createdAt)
-    const diff = now - created
-
-    if (diff < 60000) return 'Just now'
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
-    return `${Math.floor(diff / 86400000)}d ago`
-  }
-
   const value = {
     notifications,
     unreadCount,
+    loading,
     addNotification,
     markAsRead,
     markAllAsRead,
