@@ -2,10 +2,15 @@ from flask import Blueprint, request, jsonify, make_response
 from datetime import datetime
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from flask_cors import cross_origin
+import logging  # <-- Enhanced: Added logging for better debugging
 
 # Models and DB
 from app.models import Event, User
 from app.extensions import db
+
+# Configure logger (enhanced)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 # Blueprint
 events_bp = Blueprint("events", __name__, url_prefix="/api/events")
@@ -25,15 +30,13 @@ def handle_options_request():
         return response
 
 # ---------------- CREATE EVENT (ADMIN ONLY) ---------------- #
-@events_bp.route("/", methods=["POST"])  # Allow GET on the same route for listing events
+@events_bp.route("/", methods=["POST"])
 @jwt_required()
-@cross_origin(origin="http://localhost:3000", supports_credentials=True)  # Enhance: allows frontend auth cookies
+@cross_origin(origin="http://localhost:3000", supports_credentials=True)
 def create_event():
-    """
-    Create a new event (admin only)
-    """
     user_id = get_jwt_identity()
     current_user = User.query.get(user_id)
+
     if not current_user or current_user.role != "admin":
         return jsonify({"message": "Admin access required"}), 403
 
@@ -53,18 +56,16 @@ def create_event():
     except ValueError as e:
         return jsonify({"message": f"Invalid date format: {str(e)}"}), 400
 
-    # FIX: Handle registration deadline properly
+    # ---------------- Enhanced: Validate registrationDeadline ---------------- #
     registration_deadline = None
     registration_deadline_str = data.get("registrationDeadline")
     if registration_deadline_str:
         try:
             registration_deadline = datetime.fromisoformat(registration_deadline_str.replace('Z', '+00:00'))
         except ValueError:
-            # Log but don't fail the entire request
-            print("Warning: Invalid registration deadline format, using None")
+            logger.warning("Invalid registration deadline format, using None")
             registration_deadline = None
 
-    # Handle tags (convert list to comma-separated string)
     tags = data.get("tags", [])
     if isinstance(tags, list):
         tags_str = ",".join(tags)
@@ -91,14 +92,16 @@ def create_event():
     try:
         db.session.add(event)
         db.session.commit()
+        logger.info(f"Event created: {event.title} by {current_user.username}")  # Enhanced logging
         return jsonify({
-            "message": "Event created successfully", 
+            "message": "Event created successfully",
             "event_id": event.id,
-            "event": event.to_dict(),  # Return full event data
+            "event": event.to_dict(),
             "success": True
         }), 201
     except Exception as e:
         db.session.rollback()
+        logger.error(f"Failed to create event: {str(e)}")  # Enhanced error logging
         return jsonify({
             "message": f"Failed to create event: {str(e)}",
             "success": False
@@ -107,11 +110,8 @@ def create_event():
 # ---------------- LIST EVENTS ---------------- #
 @events_bp.route("/", methods=["GET"])
 @events_bp.route("", methods=["GET"])
-@cross_origin(origin="http://localhost:3000", supports_credentials=True)  # Enhance: allows frontend auth cookies
+@cross_origin(origin="http://localhost:3000", supports_credentials=True)
 def get_events():
-    """
-    List all events
-    """
     events = Event.query.all()
     result = [
         {
@@ -138,18 +138,13 @@ def get_events():
     ]
     return jsonify(result), 200
 
-
 # ---------------- GET SINGLE EVENT ---------------- #
 @events_bp.route("/<int:event_id>", methods=["GET"])
 @cross_origin(origin="http://localhost:3000", supports_credentials=True)
 def get_event(event_id):
-    """
-    Get a single event by ID
-    """
     event = Event.query.get(event_id)
     if not event:
         return jsonify({"message": "Event not found"}), 404
-    
     return jsonify(event.to_dict()), 200
 
 # ---------------- UPDATE EVENT (ADMIN ONLY) ---------------- #
@@ -157,9 +152,6 @@ def get_event(event_id):
 @jwt_required()
 @cross_origin(origin="http://localhost:3000", supports_credentials=True)
 def update_event(event_id):
-    """
-    Update an existing event (admin only)
-    """
     user_id = get_jwt_identity()
     current_user = User.query.get(user_id)
     if not current_user or current_user.role != "admin":
@@ -170,64 +162,48 @@ def update_event(event_id):
         return jsonify({"message": "Event not found"}), 404
 
     data = request.json or {}
-    
-    print("Received update data:", data)  # Debug log
-    
-    # Update fields if provided
-    if "title" in data:
-        event.title = data["title"]
-    if "description" in data:
-        event.description = data["description"]
-    if "location" in data:
-        event.location = data["location"]
-    if "category" in data:
-        event.category = data["category"]
-    if "price" in data:
-        event.price = data["price"]
-    if "capacity" in data:
-        event.capacity = data["capacity"]
+    logger.info(f"Received update data: {data}")  # Enhanced logging
+
+    # Update fields
+    for field in ["title", "description", "location", "category", "price", "capacity"]:
+        if field in data:
+            setattr(event, field, data[field])
+
     if "isFeatured" in data:
         event.is_featured = data["isFeatured"]
     if "requireApproval" in data:
         event.require_approval = data["requireApproval"]
     if "tags" in data:
         tags = data["tags"]
-        if isinstance(tags, list):
-            event.tags = ",".join(tags)
-        else:
-            event.tags = str(tags) if tags else ""
+        event.tags = ",".join(tags) if isinstance(tags, list) else str(tags) if tags else ""
 
-    # Handle date/time updates with proper null checks
+    # Date/time updates
     if "start_time" in data and data["start_time"]:
         try:
             event.start_time = datetime.fromisoformat(data["start_time"].replace('Z', '+00:00'))
         except ValueError as e:
             return jsonify({"message": f"Invalid start_time format: {str(e)}"}), 400
-
     if "end_time" in data and data["end_time"]:
         try:
             event.end_time = datetime.fromisoformat(data["end_time"].replace('Z', '+00:00'))
         except ValueError as e:
             return jsonify({"message": f"Invalid end_time format: {str(e)}"}), 400
 
-    # FIX: Handle registration deadline properly when it's None or empty
+    # Registration deadline
     if "registrationDeadline" in data:
         registration_deadline = data["registrationDeadline"]
         if registration_deadline:
             try:
                 event.registration_deadline = datetime.fromisoformat(registration_deadline.replace('Z', '+00:00'))
             except ValueError:
-                # If invalid format, set to None instead of crashing
                 event.registration_deadline = None
-                print("Warning: Invalid registration deadline format, setting to None")
+                logger.warning("Invalid registration deadline format, setting to None")  # Enhanced logging
         else:
-            # If empty string or null, set to None
             event.registration_deadline = None
 
     try:
         db.session.commit()
-        
-        # Return the updated event
+        logger.info(f"Event updated: {event.title}")  # Enhanced logging
         return jsonify({
             "message": "Event updated successfully",
             "event": event.to_dict(),
@@ -235,7 +211,7 @@ def update_event(event_id):
         }), 200
     except Exception as e:
         db.session.rollback()
-        print("Error updating event:", str(e))  # Debug log
+        logger.error(f"Error updating event: {str(e)}")  # Enhanced logging
         return jsonify({
             "message": f"Failed to update event: {str(e)}",
             "success": False
@@ -246,9 +222,6 @@ def update_event(event_id):
 @jwt_required()
 @cross_origin(origin="http://localhost:3000", supports_credentials=True)
 def delete_event(event_id):
-    """
-    Delete an event (admin only)
-    """
     user_id = get_jwt_identity()
     current_user = User.query.get(user_id)
     if not current_user or current_user.role != "admin":
@@ -261,13 +234,93 @@ def delete_event(event_id):
     try:
         db.session.delete(event)
         db.session.commit()
+        logger.info(f"Event deleted: {event.title}")  # Enhanced logging
         return jsonify({
             "message": "Event deleted successfully",
             "success": True
         }), 200
     except Exception as e:
         db.session.rollback()
+        logger.error(f"Failed to delete event: {str(e)}")  # Enhanced logging
         return jsonify({
             "message": f"Failed to delete event: {str(e)}",
+            "success": False
+        }), 500
+
+# ---------------- REGISTER FOR EVENT ---------------- #
+@events_bp.route("/<int:event_id>/register", methods=["POST"])
+@jwt_required()
+@cross_origin(origin="http://localhost:3000", supports_credentials=True)
+def register_for_event(event_id):
+    user_id = get_jwt_identity()
+    current_user = User.query.get(user_id)
+    if not current_user:
+        return jsonify({"message": "User not found"}), 404
+
+    event = Event.query.get(event_id)
+    if not event:
+        return jsonify({"message": "Event not found"}), 404
+
+    # ---------------- Enhanced: Ensure attendees relationship exists ---------------- #
+    if not hasattr(event, 'attendees'):
+        logger.warning(f"Event {event_id} missing 'attendees' relationship")
+        return jsonify({"message": "Event attendees not set up properly"}), 500
+
+    if current_user in event.attendees:
+        return jsonify({"message": "Already registered"}), 400
+
+    try:
+        event.attendees.append(current_user)
+        db.session.commit()
+        logger.info(f"User {current_user.username} registered for event {event.title}")  # Enhanced logging
+        return jsonify({
+            "message": f"{current_user.username} registered for {event.title}",
+            "success": True
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Failed to register for event: {str(e)}")  # Enhanced logging
+        return jsonify({
+            "message": f"Failed to register for event: {str(e)}",
+            "success": False
+        }), 500
+
+
+# ---------------- CANCEL REGISTRATION FOR EVENT ---------------- #
+@events_bp.route("/<int:event_id>/cancel", methods=["POST"])
+@jwt_required()
+@cross_origin(origin="http://localhost:3000", supports_credentials=True)
+def cancel_registration(event_id):
+    user_id = get_jwt_identity()
+    current_user = User.query.get(user_id)
+
+    if not current_user:
+        return jsonify({"message": "User not found"}), 404
+
+    event = Event.query.get(event_id)
+    if not event:
+        return jsonify({"message": "Event not found"}), 404
+
+    # Ensure attendees relationship exists
+    if not hasattr(event, 'attendees'):
+        logger.warning(f"Event {event_id} missing 'attendees' relationship")
+        return jsonify({"message": "Event attendees not set up properly"}), 500
+
+    if current_user not in event.attendees:
+        return jsonify({"message": "You are not registered for this event"}), 400
+
+    try:
+        event.attendees.remove(current_user)
+        db.session.commit()
+        logger.info(f"User {current_user.username} canceled registration for event {event.title}")
+        return jsonify({
+            "message": f"{current_user.username} has canceled registration for {event.title}",
+            "success": True
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Failed to cancel registration: {str(e)}")
+        return jsonify({
+            "message": f"Failed to cancel registration: {str(e)}",
             "success": False
         }), 500
