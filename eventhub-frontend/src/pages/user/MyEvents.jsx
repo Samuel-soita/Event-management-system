@@ -16,6 +16,7 @@ import {
   Link2,
   Mail,
   CheckCircle,
+  Smartphone,
 } from 'lucide-react'
 
 const MyEvents = () => {
@@ -39,6 +40,9 @@ const MyEvents = () => {
         qrCode: 'TC2023-4892-QR',
         organizer: 'Tech Events Inc.',
         description: 'Join industry leaders for a day of innovation and networking',
+        paymentStatus: 'paid',
+        paymentMethod: 'mpesa',
+        transactionCode: 'MP123456789',
       },
       {
         id: 2,
@@ -53,6 +57,9 @@ const MyEvents = () => {
         qrCode: 'SMF2023-1567-QR',
         organizer: 'Music Festivals Co.',
         description: 'Annual summer music festival featuring top artists',
+        paymentStatus: 'paid',
+        paymentMethod: 'mpesa',
+        transactionCode: 'MP123456790',
       },
     ],
     past: [
@@ -69,6 +76,9 @@ const MyEvents = () => {
         qrCode: 'WDW2023-0873-QR',
         organizer: 'Code Academy',
         description: 'Hands-on web development workshop for beginners',
+        paymentStatus: 'paid',
+        paymentMethod: 'mpesa',
+        transactionCode: 'MP123456791',
       },
     ],
   }
@@ -150,6 +160,10 @@ ORGANIZER: ${event.organizer}
 TICKET ID: ${event.ticketId}
 QR CODE: ${event.qrCode}
 PRICE: $${event.price}
+
+PAYMENT METHOD: ${event.paymentMethod?.toUpperCase() || 'M-PESA'}
+TRANSACTION CODE: ${event.transactionCode}
+PAYMENT STATUS: ${event.paymentStatus?.toUpperCase() || 'PAID'}
 
 ═══════════════════════════════════════
 INSTRUCTIONS:
@@ -338,6 +352,16 @@ We look forward to seeing you at the event!
                           <span>{event.location}</span>
                         </div>
                       </div>
+
+                      {/* Payment Status */}
+                      {event.paymentStatus === 'paid' && (
+                        <div className="flex items-center mt-3 text-green-600 text-sm">
+                          <Smartphone className="h-4 w-4 mr-1" />
+                          <span>Paid via {event.paymentMethod?.toUpperCase()}</span>
+                          <span className="mx-2">•</span>
+                          <span>Ref: {event.transactionCode}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -359,7 +383,7 @@ We look forward to seeing you at the event!
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
                     <div className="flex items-center">
                       <Users className="h-4 w-4 mr-1" />
-                      <span>Organizer: {event.organizer}</span>
+                      <span>Organizer: ${event.organizer}</span>
                     </div>
                     <div className="flex items-center">
                       <Ticket className="h-4 w-4 mr-1" />

@@ -23,6 +23,9 @@ import {
   Twitter,
   Link2,
   Mail,
+  Smartphone,
+  Shield,
+  Zap,
 } from 'lucide-react'
 
 const EventDetails = () => {
@@ -42,6 +45,9 @@ const EventDetails = () => {
   const [isRegistered, setIsRegistered] = useState(false)
   const [error, setError] = useState('')
   const [showRegistrationForm, setShowRegistrationForm] = useState(false)
+  const [showMpesaPayment, setShowMpesaPayment] = useState(false)
+  const [paymentProcessing, setPaymentProcessing] = useState(false)
+  const [paymentStatus, setPaymentStatus] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
   const [showShareMenu, setShowShareMenu] = useState(false)
   const [registrationData, setRegistrationData] = useState({
@@ -49,6 +55,7 @@ const EventDetails = () => {
     quantity: 1,
     dietaryPreferences: '',
     notes: '',
+    phoneNumber: user?.phoneNumber || '',
   })
 
   useEffect(() => {
@@ -77,22 +84,110 @@ const EventDetails = () => {
     }
   }, [id, user])
 
+  // Mock M-Pesa payment simulation
+  const simulateMpesaPayment = async (phoneNumber, amount) => {
+    setPaymentProcessing(true)
+    setPaymentStatus('initiating')
+
+    // Simulate STK push delay
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    setPaymentStatus('stk_sent')
+
+    // Simulate user entering PIN
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    setPaymentStatus('processing')
+
+    // Simulate payment processing
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    setPaymentStatus('completed')
+
+    setPaymentProcessing(false)
+    return { success: true, transactionCode: `MP${Date.now()}`, amount }
+  }
+
+  const handleMpesaPayment = async () => {
+    if (!registrationData.phoneNumber) {
+      setError('Please enter your M-Pesa phone number')
+      return
+    }
+
+    const amount = calculateTotalAmount()
+
+    try {
+      const paymentResult = await simulateMpesaPayment(registrationData.phoneNumber, amount)
+
+      if (paymentResult.success) {
+        // Proceed with registration after successful payment
+        await completeRegistration(paymentResult.transactionCode)
+      }
+    } catch (error) {
+      setError('Payment failed. Please try again.')
+      setPaymentStatus('failed')
+      setPaymentProcessing(false)
+    }
+  }
+
+  const completeRegistration = async (transactionCode) => {
+    try {
+      const result = await registerForEvent(id, {
+        ...registrationData,
+        paymentMethod: 'mpesa',
+        transactionCode,
+        paidAmount: calculateTotalAmount(),
+      })
+
+      if (result.success) {
+        setIsRegistered(true)
+        setShowRegistrationForm(false)
+        setShowMpesaPayment(false)
+        await getEventById(id)
+      } else {
+        setError(result.error || 'Registration failed after payment')
+      }
+    } catch (error) {
+      setError('Error completing registration')
+    }
+  }
+
+  const calculateTotalAmount = () => {
+    const basePrice = currentEvent?.price || 0
+    let multiplier = 1
+
+    switch (registrationData.ticketType) {
+      case 'vip':
+        multiplier = 2
+        break
+      case 'student':
+        multiplier = 0.5
+        break
+      default:
+        multiplier = 1
+    }
+
+    return (basePrice * multiplier * registrationData.quantity).toFixed(2)
+  }
+
   const handleRegister = async (e) => {
     e.preventDefault()
     setError('')
 
-    try {
-      const result = await registerForEvent(id, registrationData)
-      if (result.success) {
-        setIsRegistered(true)
-        setShowRegistrationForm(false)
-        // Refresh event data
-        await getEventById(id)
-      } else {
-        setError(result.error || 'Failed to register for event')
+    // If event is free, register directly
+    if (!currentEvent?.price || currentEvent.price === 0) {
+      try {
+        const result = await registerForEvent(id, registrationData)
+        if (result.success) {
+          setIsRegistered(true)
+          setShowRegistrationForm(false)
+          await getEventById(id)
+        } else {
+          setError(result.error || 'Failed to register for event')
+        }
+      } catch (error) {
+        setError('Error registering for event')
       }
-    } catch (error) {
-      setError('Error registering for event')
+    } else {
+      // For paid events, show M-Pesa payment
+      setShowMpesaPayment(true)
     }
   }
 
@@ -541,7 +636,7 @@ const EventDetails = () => {
                         </option>
                         <option value="vip">VIP Pass - ${(currentEvent.price || 0) * 2}</option>
                         <option value="student">
-                          Student Ticket - ${(currentEvent.price || 0) * 0.5}
+                          Student Ticket - ${((currentEvent.price || 0) * 0.5).toFixed(2)}
                         </option>
                       </select>
                     </div>
@@ -565,19 +660,179 @@ const EventDetails = () => {
                       />
                     </div>
 
+                    {currentEvent?.price > 0 && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          M-Pesa Phone Number
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="07XX XXX XXX"
+                          value={registrationData.phoneNumber}
+                          onChange={(e) =>
+                            setRegistrationData({
+                              ...registrationData,
+                              phoneNumber: e.target.value,
+                            })
+                          }
+                          className="form-control"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          You'll receive a payment request on this number
+                        </p>
+                      </div>
+                    )}
+
+                    {currentEvent?.price > 0 && (
+                      <div className="p-3 bg-blue-50 rounded-lg">
+                        <div className="flex justify-between text-sm">
+                          <span>Total Amount:</span>
+                          <span className="font-semibold">KES {calculateTotalAmount()}</span>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="flex space-x-3">
                       <button
                         type="button"
-                        onClick={() => setShowRegistrationForm(false)}
+                        onClick={() => {
+                          setShowRegistrationForm(false)
+                          setShowMpesaPayment(false)
+                        }}
                         className="btn btn-outline border-gray-300 text-gray-700 flex-1"
                       >
                         Cancel
                       </button>
                       <button type="submit" disabled={loading} className="btn btn-secondary flex-1">
-                        {loading ? 'Registering...' : 'Complete Registration'}
+                        {currentEvent?.price > 0 ? 'Pay with M-Pesa' : 'Complete Registration'}
                       </button>
                     </div>
                   </form>
+                </div>
+              </div>
+            )}
+
+            {/* M-Pesa Payment Modal */}
+            {showMpesaPayment && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-lg max-w-sm w-full p-6 animate-bounce-in">
+                  <div className="text-center mb-6">
+                    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Smartphone className="h-8 w-8 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-semibold text-gray-900">M-Pesa Payment</h3>
+                    <p className="text-gray-600">Complete payment on your phone</p>
+                  </div>
+
+                  <div className="space-y-4 mb-6">
+                    <div className="flex justify-between">
+                      <span>Amount:</span>
+                      <span className="font-semibold">KES {calculateTotalAmount()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Phone:</span>
+                      <span className="font-semibold">{registrationData.phoneNumber}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Service:</span>
+                      <span className="font-semibold">Lipa Na M-Pesa</span>
+                    </div>
+                  </div>
+
+                  {/* Payment Status Animation */}
+                  {paymentProcessing && (
+                    <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                      <div className="flex items-center justify-center space-x-3">
+                        <div
+                          className={`w-3 h-3 rounded-full ${
+                            paymentStatus === 'completed'
+                              ? 'bg-green-500'
+                              : paymentStatus === 'failed'
+                              ? 'bg-red-500'
+                              : 'bg-blue-500'
+                          } animate-pulse`}
+                        ></div>
+                        <span className="text-sm font-medium">
+                          {paymentStatus === 'initiating' && 'Initiating payment...'}
+                          {paymentStatus === 'stk_sent' && 'STK Push sent to your phone'}
+                          {paymentStatus === 'processing' && 'Processing payment...'}
+                          {paymentStatus === 'completed' && 'Payment successful!'}
+                          {paymentStatus === 'failed' && 'Payment failed'}
+                        </span>
+                      </div>
+
+                      {paymentStatus === 'stk_sent' && (
+                        <div className="mt-3 p-3 bg-yellow-50 rounded border border-yellow-200">
+                          <p className="text-xs text-yellow-800 text-center">
+                            💡 Simulated: Enter any PIN to continue
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {paymentStatus === 'completed' ? (
+                    <div className="text-center">
+                      <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                      <p className="text-green-600 font-medium mb-4">Payment Successful!</p>
+                      <button
+                        onClick={() => setShowMpesaPayment(false)}
+                        className="btn btn-primary w-full"
+                      >
+                        Continue to Event
+                      </button>
+                    </div>
+                  ) : paymentStatus === 'failed' ? (
+                    <div className="text-center">
+                      <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-3" />
+                      <p className="text-red-600 font-medium mb-4">Payment Failed</p>
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => setShowMpesaPayment(false)}
+                          className="btn btn-outline flex-1"
+                        >
+                          Cancel
+                        </button>
+                        <button onClick={handleMpesaPayment} className="btn btn-secondary flex-1">
+                          Try Again
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <button
+                        onClick={handleMpesaPayment}
+                        disabled={paymentProcessing}
+                        className="btn btn-secondary w-full flex items-center justify-center gap-2"
+                      >
+                        {paymentProcessing ? (
+                          <>
+                            <Loader className="h-4 w-4 animate-spin" />
+                            Processing...
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="h-4 w-4" />
+                            Initiate M-Pesa Payment
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => setShowMpesaPayment(false)}
+                        className="btn btn-outline w-full"
+                      >
+                        Cancel Payment
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Security Notice */}
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                    <div className="flex items-center gap-2 text-xs text-gray-600">
+                      <Shield className="h-3 w-3" />
+                      <span>Secure payment powered by M-Pesa</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
