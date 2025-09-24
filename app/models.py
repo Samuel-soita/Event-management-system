@@ -4,34 +4,36 @@ from datetime import datetime
 
 # -------------------- USER MODEL -------------------- #
 class User(db.Model):
-    """
-    Represents a user in the system.
-    Can be an admin or a regular customer.
-    """
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(128), nullable=False)
     role = db.Column(db.String(20), default="user")  # 'user' or 'admin'
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    phone_number = db.Column(db.String(15), unique=True)
 
-    tickets = db.relationship("Ticket", backref="user", lazy=True)
-    payments = db.relationship("Payment", backref="user", lazy=True)
-    feedbacks = db.relationship("Feedback", backref="user", lazy=True)
+    # Relationships
+    payments = db.relationship("Payment", back_populates="user", lazy=True, cascade="all, delete-orphan")
+    feedbacks = db.relationship("Feedback", back_populates="user", lazy=True, cascade="all, delete-orphan")
+    notifications = db.relationship("Notification", back_populates="user", lazy=True, cascade="all, delete-orphan")
+    organized_events = db.relationship("Event", back_populates="organizer", lazy=True, cascade="all, delete-orphan")
+    tickets = db.relationship("Ticket", back_populates="user", lazy=True, cascade="all, delete-orphan")
 
     def set_password(self, password):
-        """Hash and store the password"""
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """Verify password"""
         return check_password_hash(self.password_hash, password)
 
+
 # -------------------- EVENT MODEL -------------------- #
+event_attendees = db.Table(
+    'event_attendees',
+    db.Column('event_id', db.Integer, db.ForeignKey('event.id', ondelete='CASCADE'), primary_key=True),
+    db.Column('user_id', db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+)
+
 class Event(db.Model):
-    """
-    Represents an event where tickets can be booked.
-    """
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text)
@@ -43,16 +45,23 @@ class Event(db.Model):
     capacity = db.Column(db.Integer)
     registration_deadline = db.Column(db.DateTime)
     agenda = db.Column(db.Text)
-    # Named foreign key constraint
     organizer_id = db.Column(db.Integer, db.ForeignKey("user.id", name='fk_event_organizer_id'), nullable=False)
     is_featured = db.Column(db.Boolean, default=False)
     require_approval = db.Column(db.Boolean, default=False)
-    tags = db.Column(db.Text)  # Store as JSON string or comma-separated
+    tags = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    tickets = db.relationship("Ticket", backref="event", lazy=True)
-    organizer = db.relationship("User", backref="organized_events")
-    
+    tickets = db.relationship("Ticket", back_populates="event", lazy=True, cascade="all, delete-orphan")
+    organizer = db.relationship("User", back_populates="organized_events")
+    payments = db.relationship("Payment", back_populates="event", lazy=True, cascade="all, delete-orphan")
+
+    attendees = db.relationship(
+        "User",
+        secondary=event_attendees,
+        backref=db.backref("events_registered", lazy="dynamic"),
+        lazy="dynamic"
+    )
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -78,20 +87,20 @@ class Event(db.Model):
             "created_at": self.created_at.isoformat()
         }
 
+
 # -------------------- TICKET MODEL -------------------- #
 class Ticket(db.Model):
-    """
-    Represents a ticket booked by a user for an event.
-    """
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(db.Integer, db.ForeignKey("event.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     price = db.Column(db.Float, nullable=False)
-    status = db.Column(db.String(20), default="pending")  # pending, paid, cancelled
-    qr_data = db.Column(db.String(200), unique=True)  # ADD THIS LINE for QR codes
+    status = db.Column(db.String(20), default="pending")
+    qr_data = db.Column(db.String(200), unique=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    payment = db.relationship("Payment", backref="ticket", uselist=False)
+    payment = db.relationship("Payment", back_populates="ticket", uselist=False)
+    user = db.relationship("User", back_populates="tickets")
+    event = db.relationship("Event", back_populates="tickets")
 
     def to_dict(self):
         return {
@@ -100,7 +109,7 @@ class Ticket(db.Model):
             "user_id": self.user_id,
             "price": self.price,
             "status": self.status,
-            "qr_data": self.qr_data,  # Include QR data in serialization
+            "qr_data": self.qr_data,
             "created_at": self.created_at.isoformat(),
             "event": {
                 "title": self.event.title,
@@ -109,26 +118,84 @@ class Ticket(db.Model):
             } if self.event else None
         }
 
+
 # -------------------- PAYMENT MODEL -------------------- #
 class Payment(db.Model):
-    """
-    Stores payment details for tickets.
-    """
     id = db.Column(db.Integer, primary_key=True)
+
     ticket_id = db.Column(db.Integer, db.ForeignKey("ticket.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"), nullable=False)
+
     amount = db.Column(db.Float, nullable=False)
-    status = db.Column(db.String(20), default="pending")  # pending, completed, failed
-    transaction_code = db.Column(db.String(100), unique=True)
+    status = db.Column(db.String(20), default="pending")
+    transaction_code = db.Column(db.String(100), unique=True, index=True)
+    phone_number = db.Column(db.String(15), nullable=False, default="+254768640343")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    ticket = db.relationship("Ticket", back_populates="payment")
+    user = db.relationship("User", back_populates="payments", overlaps="payments")
+    event = db.relationship("Event", back_populates="payments", overlaps="payments")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "ticket_id": self.ticket_id,
+            "user_id": self.user_id,
+            "event_id": self.event_id,
+            "amount": self.amount,
+            "status": self.status,
+            "transaction_code": self.transaction_code,
+            "phone_number": self.phone_number,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+            "ticket": self.ticket.to_dict() if self.ticket else None,
+            "user": {
+                "id": self.user.id,
+                "username": self.user.username
+            } if self.user else None,
+            "event": {
+                "id": self.event.id,
+                "title": self.event.title
+            } if self.event else None
+        }
+
 
 # -------------------- FEEDBACK MODEL -------------------- #
 class Feedback(db.Model):
-    """
-    Stores user feedback for events.
-    """
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     event_id = db.Column(db.Integer, db.ForeignKey("event.id"))
     message = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user = db.relationship("User", back_populates="feedbacks")
+
+
+# -------------------- NOTIFICATION MODEL -------------------- #
+class Notification(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    title = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    type = db.Column(db.String(50), default="info")
+    is_read = db.Column(db.Boolean, default=False)
+    related_entity_type = db.Column(db.String(50))
+    related_entity_id = db.Column(db.Integer)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user = db.relationship("User", back_populates="notifications")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "title": self.title,
+            "message": self.message,
+            "type": self.type,
+            "is_read": self.is_read,
+            "related_entity_type": self.related_entity_type,
+            "related_entity_id": self.related_entity_id,
+            "created_at": self.created_at.isoformat()
+        }
