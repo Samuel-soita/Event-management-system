@@ -129,15 +129,22 @@ const EventDetails = () => {
     }
 
     setIsDeleting(true)
+    setError('')
+
     try {
+      console.log('Deleting event:', id)
       const result = await deleteEvent(id)
+      console.log('Delete result:', result)
+
       if (result.success) {
+        alert('Event deleted successfully!')
         navigate('/events')
       } else {
-        setError('Failed to delete event')
+        setError(result.error || 'Failed to delete event. Please try again.')
       }
     } catch (error) {
-      setError('Failed to delete event')
+      console.error('Delete error:', error)
+      setError('An unexpected error occurred while deleting the event.')
     } finally {
       setIsDeleting(false)
     }
@@ -304,7 +311,7 @@ const EventDetails = () => {
               {user?.role === 'admin' && (
                 <div className="flex gap-2 mt-4 lg:mt-0">
                   <Link
-                    to={`/events/${currentEvent.id}/edit`}
+                    to={`/admin/events/edit/${currentEvent.id}`}
                     className="btn btn-outline border-gray-300 text-gray-700 flex items-center gap-2"
                   >
                     <Edit className="h-4 w-4" />
