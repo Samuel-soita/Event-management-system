@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { ticketAPI } from '../../services/api'
+import { ticketAPI, paymentAPI } from '../../services/api'
 import QRCode from 'react-qr-code'
 import {
   Download,
@@ -20,6 +20,7 @@ const Tickets = () => {
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [paymentLoading, setPaymentLoading] = useState(false)
 
   useEffect(() => {
     const loadTickets = async () => {
@@ -27,9 +28,6 @@ const Tickets = () => {
         setLoading(true)
         const userTickets = await ticketAPI.getMyTickets()
 
-        console.log('Raw tickets data:', userTickets) // Debug log
-
-        // Transform the API response to match our component structure
         const formattedTickets = userTickets.map((ticket, index) => ({
           id: ticket.id || `TICKET-${index + 1}`,
           event_id: ticket.event_id,
@@ -45,13 +43,10 @@ const Tickets = () => {
           qrData: ticket.qr_data || `TICKET-${ticket.id}-${user?.id}`,
         }))
 
-        console.log('Formatted tickets:', formattedTickets) // Debug log
         setTickets(formattedTickets)
       } catch (error) {
         console.error('Error loading tickets:', error)
         setError('Failed to load tickets. Please try again.')
-
-        // Fallback mock data for testing
         setTickets([
           {
             id: 'TCK-001',
@@ -86,7 +81,6 @@ const Tickets = () => {
   const handleDownload = () => {
     if (!currentTicket.id) return
 
-    // Create a printable ticket as PDF/image
     const ticketElement = document.getElementById('ticket-content')
     if (ticketElement) {
       const printWindow = window.open('', '_blank')
@@ -145,15 +139,12 @@ const Tickets = () => {
         console.error('Error sharing:', error)
       }
     } else {
-      // Fallback: copy to clipboard
       navigator.clipboard.writeText(shareData.text)
       alert('Ticket information copied to clipboard!')
     }
   }
 
-  const handlePrint = () => {
-    window.print()
-  }
+  const handlePrint = () => window.print()
 
   const getStatusColor = (status) => {
     const colors = {
@@ -163,6 +154,39 @@ const Tickets = () => {
       paid: 'text-blue-600 bg-blue-50',
     }
     return colors[status] || 'text-gray-600 bg-gray-50'
+  }
+
+  // ---------------- PAY NOW with auto-status ---------------- //
+  const handlePayNow = async () => {
+    if (!currentTicket.id) return
+    try {
+      setPaymentLoading(true)
+      const response = await paymentAPI.makePayment(currentTicket.id, {})
+
+      alert(response.message || 'Payment initiated. Complete on your phone.')
+
+      // Polling to auto-update ticket status
+      const pollStatus = setInterval(async () => {
+        try {
+          const updatedTicket = await ticketAPI.getTicketById(currentTicket.id)
+          if (updatedTicket.status === 'paid') {
+            setTickets((prev) =>
+              prev.map((t) =>
+                t.id === currentTicket.id ? { ...t, status: 'paid' } : t
+              ),
+            )
+            clearInterval(pollStatus)
+          }
+        } catch (err) {
+          console.error('Polling failed:', err)
+        }
+      }, 3000)
+    } catch (error) {
+      console.error('Payment failed:', error)
+      alert(error.message || 'Payment failed. Try again.')
+    } finally {
+      setPaymentLoading(false)
+    }
   }
 
   if (loading) {
@@ -309,9 +333,7 @@ const Tickets = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Time</label>
-                      <div className="p-2 bg-gray-50 rounded-lg text-gray-900">
-                        {currentTicket.time}
-                      </div>
+                      <div className="p-2 bg-gray-50 rounded-lg text-gray-900">{currentTicket.time}</div>
                     </div>
                   </div>
 
@@ -325,9 +347,7 @@ const Tickets = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Ticket Type
-                      </label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Ticket Type</label>
                       <div className="flex items-center p-2 bg-gray-50 rounded-lg text-gray-900">
                         <TicketIcon className="h-4 w-4 mr-2 text-primary" />
                         {currentTicket.type}
@@ -336,9 +356,7 @@ const Tickets = () => {
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Price</label>
                       <div className="p-2 bg-gray-50 rounded-lg">
-                        <span className="text-lg font-bold text-primary">
-                          ${currentTicket.price}
-                        </span>
+                        <span className="text-lg font-bold text-primary">${currentTicket.price}</span>
                       </div>
                     </div>
                   </div>
@@ -358,24 +376,25 @@ const Tickets = () => {
 
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-4 justify-center mt-8 pt-8 border-t border-gray-200">
-                <button
-                  onClick={handleDownload}
-                  className="btn btn-primary flex items-center space-x-2 px-6"
-                >
+                {currentTicket.status !== 'paid' && (
+                  <button
+                    onClick={handlePayNow}
+                    disabled={paymentLoading}
+                    className="btn btn-primary flex items-center space-x-2 px-6"
+                  >
+                    {paymentLoading ? <Loader className="h-4 w-4 animate-spin" /> : <span>Pay Now</span>}
+                  </button>
+                )}
+
+                <button onClick={handleDownload} className="btn btn-primary flex items-center space-x-2 px-6">
                   <Download className="h-4 w-4" />
                   <span>Download Ticket</span>
                 </button>
-                <button
-                  onClick={handleShare}
-                  className="btn btn-outline border-gray-300 text-gray-700 flex items-center space-x-2 px-6"
-                >
+                <button onClick={handleShare} className="btn btn-outline border-gray-300 text-gray-700 flex items-center space-x-2 px-6">
                   <Share2 className="h-4 w-4" />
                   <span>Share Ticket</span>
                 </button>
-                <button
-                  onClick={handlePrint}
-                  className="btn btn-outline border-gray-300 text-gray-700 flex items-center space-x-2 px-6"
-                >
+                <button onClick={handlePrint} className="btn btn-outline border-gray-300 text-gray-700 flex items-center space-x-2 px-6">
                   <Printer className="h-4 w-4" />
                   <span>Print Ticket</span>
                 </button>
@@ -394,8 +413,7 @@ const Tickets = () => {
                 <li>• This ticket is non-transferable and non-refundable</li>
                 <li>• Keep this ticket safe - it's your entry pass to the event</li>
                 <li>
-                  • For assistance, contact support with your Ticket ID:{' '}
-                  <strong>{currentTicket.id}</strong>
+                  • For assistance, contact support with your Ticket ID: <strong>{currentTicket.id}</strong>
                 </li>
               </ul>
             </div>
@@ -406,25 +424,10 @@ const Tickets = () => {
       {/* Print Styles */}
       <style>{`
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #ticket-content, #ticket-content * {
-            visibility: visible;
-          }
-          #ticket-content {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            box-shadow: none;
-            border: 2px solid #000;
-            margin: 0;
-            padding: 20px;
-          }
-          .btn {
-            display: none;
-          }
+          body * { visibility: hidden; }
+          #ticket-content, #ticket-content * { visibility: visible; }
+          #ticket-content { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 2px solid #000; margin: 0; padding: 20px; }
+          .btn { display: none; }
         }
       `}</style>
     </div>
