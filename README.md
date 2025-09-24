@@ -2,29 +2,32 @@
 An Event Management System built with React and Flask that enables users to discover, join, and manage events, while organizers create events and admins oversee users, tickets, and analytics
 
 📌 Features
+
 🔑 Authentication
+ 
+-Sign Up – Create a new account.
 
-Sign Up – Create a new account.
+-Log In / Log Out – Secure access to the platform.
 
-Log In / Log Out – Secure access to the platform.
+-Update Profile – Manage personal details easily.
 
-Update Profile – Manage personal details easily.
 
-📅 Browse Events
+📅Browse Events
 
-View upcoming events in an organized list.
+-View upcoming events in an organized list.
 
-Search events by name, date, or category.
+-Search events by name, date, or category.
 
-Filter events (e.g., concerts, conferences, workshops).
+-Filter events (e.g., concerts, conferences, workshops).
 
 📝 Event Details
 
-Event title, description, location, date, and time.
+-Event title, description, location, date, and time.
 
-Ticket price and availability.
+-Ticket price and availability.
 
-Organizer information included for clarity.
+-Organizer information included for clarity.
+
 
 🎟️ RSVP / Registration
 
