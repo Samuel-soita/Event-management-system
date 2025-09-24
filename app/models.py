@@ -79,7 +79,6 @@ class Event(db.Model):
         }
 
 # -------------------- TICKET MODEL -------------------- #
-# -------------------- TICKET MODEL -------------------- #
 class Ticket(db.Model):
     """
     Represents a ticket booked by a user for an event.

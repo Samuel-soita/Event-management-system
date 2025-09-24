@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useFeedback } from '../../contexts/FeedbackContext'
+import { useNotifications } from '../../contexts/NotificationContext'
+
 import {
   Calendar,
   Ticket,
@@ -20,6 +22,7 @@ import {
 } from 'lucide-react'
 
 const Dashboard = () => {
+  const { addNotification } = useNotifications()
   const { user, updateProfile } = useAuth()
   const { submitFeedback, fetchFeedbacks, feedbacks, loading: feedbackLoading } = useFeedback()
   const [stats, setStats] = useState({
@@ -108,6 +111,21 @@ const Dashboard = () => {
       })
     }
   }, [user])
+
+    useEffect(() => {
+      //  welcome notification on first load
+      const hasSeenWelcome = localStorage.getItem('has_seen_welcome')
+      if (!hasSeenWelcome) {
+        setTimeout(() => {
+          addNotification({
+            title: 'Welcome to EventHub! 🎉',
+            message: 'Get started by exploring events and registering for your favorites.',
+            type: 'info',
+          })
+          localStorage.setItem('has_seen_welcome', 'true')
+        }, 1000)
+      }
+    }, [addNotification])
 
   const getStatusColor = (status) => {
     const colors = {
