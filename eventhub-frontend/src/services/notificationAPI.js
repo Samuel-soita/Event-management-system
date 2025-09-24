@@ -5,26 +5,47 @@ export const notificationAPI = {
   getNotifications: async (params = {}) => {
     try {
       const queryParams = new URLSearchParams()
+      queryParams.append('limit', params.limit ?? 20)
+      queryParams.append('offset', params.offset ?? 0)
+      queryParams.append('unread_only', params.unreadOnly ?? false)
 
-      if (params.limit) queryParams.append('limit', params.limit)
-      if (params.offset) queryParams.append('offset', params.offset)
-      if (params.unreadOnly) queryParams.append('unread_only', params.unreadOnly)
+      const token = localStorage.getItem('token')
 
-      const response = await api.get(`/notifications?${queryParams}`)
-      return response.data
+      const response = await api.get(`/notifications?${queryParams}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
+      })
+
+      return response.data || { notifications: [], total: 0, unread_count: 0 }
     } catch (error) {
-      console.error('Error fetching notifications:', error)
+      console.error('Error fetching notifications:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+      })
       throw error
     }
   },
 
-  // Mark notification as read
+  // Mark a notification as read
   markAsRead: async (notificationId) => {
     try {
-      const response = await api.put(`/notifications/${notificationId}/read`)
+      const token = localStorage.getItem('token')
+      const response = await api.put(
+        `/notifications/${notificationId}/read`,
+        {},
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        }
+      )
       return response.data
     } catch (error) {
-      console.error('Error marking notification as read:', error)
+      console.error('Error marking notification as read:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+      })
       throw error
     }
   },
@@ -32,32 +53,60 @@ export const notificationAPI = {
   // Mark all notifications as read
   markAllAsRead: async () => {
     try {
-      const response = await api.put('/notifications/read-all')
+      const token = localStorage.getItem('token')
+      const response = await api.put(
+        '/notifications/read-all',
+        {},
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        }
+      )
       return response.data
     } catch (error) {
-      console.error('Error marking all notifications as read:', error)
+      console.error('Error marking all notifications as read:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+      })
       throw error
     }
   },
 
-  // Delete notification
+  // Delete a notification
   deleteNotification: async (notificationId) => {
     try {
-      const response = await api.delete(`/notifications/${notificationId}`)
+      const token = localStorage.getItem('token')
+      const response = await api.delete(`/notifications/${notificationId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
+      })
       return response.data
     } catch (error) {
-      console.error('Error deleting notification:', error)
+      console.error('Error deleting notification:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+      })
       throw error
     }
   },
 
-  // Get unread count
+  // Get unread notifications count
   getUnreadCount: async () => {
     try {
-      const response = await api.get('/notifications?limit=1&unread_only=true')
-      return response.data.unread_count || 0
+      const token = localStorage.getItem('token')
+      const response = await api.get('/notifications?limit=1&unread_only=true', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
+      })
+      return response.data?.unread_count ?? 0
     } catch (error) {
-      console.error('Error fetching unread count:', error)
+      console.error('Error fetching unread count:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+      })
       return 0
     }
   },
