@@ -2,15 +2,17 @@ import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import NotificationBell from '../Notification/NotificationBell.jsx'
-import { Calendar, User, LogOut, Settings, Ticket, Menu, X } from 'lucide-react'
+import { Calendar, User, LogOut, Settings, Ticket, Menu, X, Search, Home } from 'lucide-react'
 
 const Header = () => {
   const { user, logout } = useAuth()
   const location = useLocation()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const navigation = [
+    { name: 'Home', href: '/', icon: Home },
     { name: 'Events', href: '/events', icon: Calendar },
     { name: 'My Events', href: '/my-events', icon: Ticket },
   ]
@@ -28,6 +30,12 @@ const Header = () => {
     setIsUserMenuOpen(false)
   }
 
+  const handleSearch = (e) => {
+    e.preventDefault()
+    // Implement search functionality
+    console.log('Searching for:', searchQuery)
+  }
+
   return (
     <header className="bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg sticky top-0 z-50">
       <div className="container mx-auto px-4">
@@ -42,8 +50,22 @@ const Header = () => {
             <span>EventHub</span>
           </Link>
 
+          {/* Search Bar - Desktop */}
+          <div className="hidden md:flex flex-1 max-w-lg mx-8">
+            <form onSubmit={handleSearch} className="relative w-full">
+              <input
+                type="text"
+                placeholder="Search events, categories, locations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2 pl-10 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent"
+              />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-white/70" />
+            </form>
+          </div>
+
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-4">
+          <nav className="hidden md:flex items-center space-x-2">
             {navigation.map((item) => {
               const Icon = item.icon
               return (
@@ -78,6 +100,11 @@ const Header = () => {
 
           {/* User Actions */}
           <div className="flex items-center space-x-3">
+            {/* Mobile Search Button */}
+            <button className="md:hidden p-2 hover:bg-white/10 rounded-lg transition-colors">
+              <Search className="h-5 w-5" />
+            </button>
+
             {user ? (
               <>
                 {/* Notification Bell */}
@@ -197,6 +224,20 @@ const Header = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-white/20 animate-slide-in-down">
+            {/* Mobile Search Bar */}
+            <div className="px-4 mb-4">
+              <form onSubmit={handleSearch} className="relative">
+                <input
+                  type="text"
+                  placeholder="Search events..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-4 py-2 pl-10 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white"
+                />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-white/70" />
+              </form>
+            </div>
+
             <nav className="flex flex-col space-y-2">
               {/* Main Navigation Links */}
               {navigation.map((item) => {
