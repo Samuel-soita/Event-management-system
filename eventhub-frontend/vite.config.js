@@ -1,28 +1,26 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Load environment variables from .env and .env.production automatically
-
-export default defineConfig(({ mode }) => {
-  return {
-    plugins: [react()],
-    server: {
-      port: 3000,
-      proxy: mode === 'development' ? {
-        '/api': {
-          target: 'http://localhost:5000',
-          changeOrigin: true,
-          secure: false,
-        },
-      } : undefined,
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 3000,
+    // Proxy is only useful for local development
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000', // keep for local dev
+        changeOrigin: true,
+      },
     },
-    build: {
-      outDir: 'dist',
-      sourcemap: true,
-    },
-    define: {
-      // Optionally make the API URL available globally if needed
-      'process.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL),
-    },
-  }
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+  },
+  define: {
+    // Ensure VITE_API_URL is available in your code
+    'import.meta.env.VITE_API_URL': JSON.stringify(
+      process.env.VITE_API_URL || 'https://event-management-system89.onrender.com/api'
+    ),
+  },
 })
