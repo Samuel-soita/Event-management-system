@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
@@ -8,6 +8,7 @@ from .routes.payments import payments_bp
 from .routes.feedback import feedback_bp
 from .routes.notifications import notifications_bp
 from config import Config
+import re
 
 
 def create_app():
@@ -15,18 +16,25 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # ----------------- Enable CORS ----------------- #
-    # Allow requests from frontend (React on localhost:3000)
+    # ----------------- Dynamic CORS ----------------- #
+    def cors_origin_validator(origin):
+        if origin is None:
+            return False
+        # Allow localhost for dev
+        if origin.startswith("http://localhost:"):
+            return True
+        # Allow any Vercel frontend domain (preview or production)
+        if re.match(r"^https:\/\/.*\.vercel\.app$", origin):
+            return True
+        return False
+
     CORS(
         app,
-        resources={r"/api/*": {"origins": ["https://event-management-system-yn2p.vercel.app"]}},
+        resources={r"/api/*": {"origins": cors_origin_validator}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     )
-    # Explicitly allow headers and methods for preflight requests
-    app.config['CORS_HEADERS'] = 'Content-Type,Authorization,X-Requested-With'
-    app.config['CORS_METHODS'] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 
     # ----------------- Initialize Extensions ----------------- #
     db.init_app(app)
