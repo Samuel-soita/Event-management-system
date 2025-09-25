@@ -1,6 +1,5 @@
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
-import re
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -15,15 +14,25 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # ----------------- Enable CORS ----------------- #
-    # Allow localhost for dev and all Vercel deployments
+    # ----------------- Dynamic CORS ----------------- #
+    allowed_origins = [
+        "http://localhost:3000",
+        "https://event-management-system-yn2p.vercel.app",
+        # Add other deployment URLs here
+    ]
+
+    def cors_origin():
+        origin = request.headers.get("Origin")
+        if origin in allowed_origins:
+            return origin
+        return None
+
     CORS(
         app,
-        resources={r"/api/*": {"origins": [r"http://localhost:3000", r"https://*.vercel.app"]}},
+        resources={r"/api/*": {"origins": cors_origin}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        send_wildcard=True,  # important for dynamic origins
     )
 
     # ----------------- Initialize Extensions ----------------- #
