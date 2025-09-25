@@ -1,5 +1,4 @@
 from flask import Flask, request
-from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -14,34 +13,37 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # ----------------- Dynamic CORS ----------------- #
-    def get_cors_origin():
-        origin = request.headers.get("Origin")
-        if origin and (origin.startswith("http://localhost:3000") or origin.endswith(".vercel.app")):
-            return origin
-        return None
-
-    CORS(
-        app,
-        resources={r"/api/*": {"origins": get_cors_origin}},
-        supports_credentials=True,
-        expose_headers=["Content-Type", "Authorization", "X-Requested-With"],
-        allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
-        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    )
-
-    # ----------------- Initialize Extensions ----------------- #
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
 
-    # ----------------- Register Blueprints ----------------- #
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(tickets_bp, url_prefix="/api/tickets")
     app.register_blueprint(payments_bp, url_prefix="/api/payments")
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
+
+    allowed_origins = [
+        "http://localhost:3000",
+    ]
+
+    @app.after_request
+    def add_cors_headers(response):
+        origin = request.headers.get("Origin")
+        # Allow localhost or any Vercel preview deployment
+        if origin and (origin in allowed_origins or origin.endswith(".vercel.app")):
+            response.headers.add("Access-Control-Allow-Origin", origin)
+            response.headers.add("Access-Control-Allow-Credentials", "true")
+            response.headers.add(
+                "Access-Control-Allow-Headers",
+                "Content-Type,Authorization,X-Requested-With",
+            )
+            response.headers.add(
+                "Access-Control-Allow-Methods",
+                "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+            )
+        return response
 
     @app.route("/")
     def index():
