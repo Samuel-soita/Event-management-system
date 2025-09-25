@@ -8,7 +8,8 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or "super-secret-key"
 
     # ---------------- Database ----------------
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or f"sqlite:///{os.path.join(basedir, 'db.sqlite3')}"
+    # Updated path: go one folder up to access db.sqlite3
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or f"sqlite:///{os.path.join(basedir, '../db.sqlite3')}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ---------------- JWT ----------------
