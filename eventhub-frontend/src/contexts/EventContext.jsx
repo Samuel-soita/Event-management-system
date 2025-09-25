@@ -84,10 +84,10 @@ export const EventProvider = ({ children }) => {
       const response = await eventAPI.updateEvent(id, eventData)
       if (response.success) {
         setEvents((prev) =>
-          prev.map((event) => (event.id === parseInt(id) ? response.event : event))
+          prev.map((event) => (event.id === parseInt(id) ? response.event : event)),
         )
         setFilteredEvents((prev) =>
-          prev.map((event) => (event.id === parseInt(id) ? response.event : event))
+          prev.map((event) => (event.id === parseInt(id) ? response.event : event)),
         )
         setCurrentEvent(response.event)
         return { success: true, event: response.event, message: response.message }
@@ -131,7 +131,7 @@ export const EventProvider = ({ children }) => {
         event.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         event.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         event.tags?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        event.location?.toLowerCase().includes(searchTerm.toLowerCase())
+        event.location?.toLowerCase().includes(searchTerm.toLowerCase()),
     )
     setFilteredEvents(filtered)
   }
@@ -145,7 +145,7 @@ export const EventProvider = ({ children }) => {
       filtered = filtered.filter((event) => event.price <= parseFloat(filters.priceRange))
     if (filters.location)
       filtered = filtered.filter((event) =>
-        event.location?.toLowerCase().includes(filters.location.toLowerCase())
+        event.location?.toLowerCase().includes(filters.location.toLowerCase()),
       )
     if (filters.isFeatured !== undefined)
       filtered = filtered.filter((event) => event.is_featured === filters.isFeatured)
@@ -156,8 +156,7 @@ export const EventProvider = ({ children }) => {
 
   // ---------------- Utility Functions ---------------- //
   const getFeaturedEvents = () => events.filter((event) => event.is_featured)
-  const getEventsByCategory = (category) =>
-    events.filter((event) => event.category === category)
+  const getEventsByCategory = (category) => events.filter((event) => event.category === category)
   const getUpcomingEvents = () => {
     const now = new Date()
     return events.filter((event) => new Date(event.start_time) > now)
@@ -171,43 +170,58 @@ export const EventProvider = ({ children }) => {
   const getMyAttendingEvents = (userId) =>
     events.filter((event) => event.attendees && event.attendees.includes(parseInt(userId)))
 
-  // ---------------- Registration (no payment) ---------------- //
-  const registerForEvent = async (eventId) => {
+  // ---------------- Registration (with payment data) ---------------- //
+  const registerForEvent = async (eventId, registrationData = {}) => {
     try {
       const currentUser = await authAPI.getCurrentUser()
-      if (!currentUser || !currentUser.id) return { success: false, error: 'User not authenticated' }
+      if (!currentUser || !currentUser.id)
+        return { success: false, error: 'User not authenticated' }
 
-      const registrationData = { user_id: currentUser.id }
-      const response = await eventAPI.registerForEvent(eventId, registrationData)
-
-      if (!response || !response.ticket) return { success: false, error: 'Registration failed' }
-
-      const ticket = response.ticket
-
-      // Update event state with attendee info, but no payment
-      setEvents((prev) =>
-        prev.map((event) =>
-          event.id === parseInt(eventId)
-            ? { ...event, attendees: [...(event.attendees || []), ticket.user_id], ticket }
-            : event
-        )
-      )
-
-      if (currentEvent?.id === parseInt(eventId)) {
-        setCurrentEvent((prev) => ({
-          ...prev,
-          attendees: [...(prev.attendees || []), ticket.user_id],
-          ticket,
-        }))
+      // Include all registration data (ticket type, quantity, etc.)
+      const registrationPayload = {
+        user_id: currentUser.id,
+        ...registrationData,
       }
 
-      return { success: true, ticket }
+      console.log('Sending registration payload:', registrationPayload)
+
+      const response = await eventAPI.registerForEvent(eventId, registrationPayload)
+      console.log('Raw API response:', response)
+
+      if (!response)
+        return { success: false, error: 'Registration failed - no response from server' }
+
+      // FIX: Check for success flag instead of ticket object
+      if (response.success) {
+        // Registration was successful - update the UI state
+        setEvents((prev) =>
+          prev.map((event) =>
+            event.id === parseInt(eventId)
+              ? {
+                  ...event,
+                  attendees: [...(event.attendees || []), currentUser.id],
+                }
+              : event,
+          ),
+        )
+
+        if (currentEvent?.id === parseInt(eventId)) {
+          setCurrentEvent((prev) => ({
+            ...prev,
+            attendees: [...(prev.attendees || []), currentUser.id],
+          }))
+        }
+
+        return { success: true, message: response.message }
+      } else {
+        // Registration failed on the backend
+        return { success: false, error: response.message || 'Registration failed' }
+      }
     } catch (error) {
       console.error('Error registering for event:', error)
-      return { success: false, error: error.message }
+      return { success: false, error: error.message || 'Registration failed' }
     }
   }
-
   // ---------------- Payment Function ---------------- //
   const payForTicket = async (ticketId, ticketPrice) => {
     setPaymentLoading(true)
@@ -216,10 +230,8 @@ export const EventProvider = ({ children }) => {
 
       setEvents((prev) =>
         prev.map((event) =>
-          event.ticket?.id === ticketId
-            ? { ...event, payment: paymentResponse }
-            : event
-        )
+          event.ticket?.id === ticketId ? { ...event, payment: paymentResponse } : event,
+        ),
       )
 
       if (currentEvent?.ticket?.id === ticketId) {
@@ -235,35 +247,33 @@ export const EventProvider = ({ children }) => {
     }
   }
 
-  const cancelRegistration = async (eventId, currentUserId, ticketId) => {
+  const cancelRegistration = async (eventId) => {
+    // Remove unused parameters
     try {
+      const currentUser = await authAPI.getCurrentUser()
+      if (!currentUser || !currentUser.id)
+        return { success: false, error: 'User not authenticated' }
+
       const response = await eventAPI.cancelRegistration(eventId)
 
-      if (ticketId) {
-        try {
-          await paymentAPI.cancelPayment(ticketId)
-        } catch (paymentError) {
-          console.warn('Failed to cancel payment:', paymentError)
-        }
-      }
-
+      // Update events state
       setEvents((prev) =>
         prev.map((event) =>
           event.id === parseInt(eventId)
             ? {
                 ...event,
-                attendees: event.attendees?.filter((id) => id !== parseInt(currentUserId)) || [],
+                attendees: event.attendees?.filter((id) => id !== parseInt(currentUser.id)) || [],
                 ticket: null,
                 payment: null,
               }
-            : event
-        )
+            : event,
+        ),
       )
 
       if (currentEvent?.id === parseInt(eventId)) {
         setCurrentEvent((prev) => ({
           ...prev,
-          attendees: prev.attendees?.filter((id) => id !== parseInt(currentUserId)) || [],
+          attendees: prev.attendees?.filter((id) => id !== parseInt(currentUser.id)) || [],
           ticket: null,
           payment: null,
         }))
@@ -275,7 +285,6 @@ export const EventProvider = ({ children }) => {
       return { success: false, error: error.message }
     }
   }
-
   const value = {
     events,
     filteredEvents,

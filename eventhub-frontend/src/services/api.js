@@ -195,13 +195,41 @@ export const eventAPI = {
 
   deleteEvent: (id) => api.delete(`/events/${id}`).then((res) => res.data),
 
-  registerForEvent: (eventId, registrationData) =>
-    api.post(`/events/${eventId}/register`, registrationData).then((res) => res.data),
+  registerForEvent: (eventId, registrationData) => {
+    console.log('Registration API call:', { eventId, registrationData })
 
-  cancelRegistration: (eventId) =>
-    api.post(`/events/${eventId}/cancel`, {}).then((res) => res.data),
+    // Transform the data to match what your backend expects
+    const payload = {
+      user_id: registrationData.user_id,
+      ticket_type: registrationData.ticketType || 'general',
+      quantity: registrationData.quantity || 1,
+      dietary_preferences: registrationData.dietaryPreferences || '',
+      notes: registrationData.notes || '',
+      phone_number: registrationData.phoneNumber || '',
+      // Include payment data if it's a paid event
+      ...(registrationData.paymentMethod && {
+        payment_method: registrationData.paymentMethod,
+        transaction_code: registrationData.transactionCode,
+        paid_amount: registrationData.paidAmount,
+      }),
+    }
+
+    console.log('Transformed payload:', payload)
+
+    return api.post(`/events/${eventId}/register`, payload).then((res) => {
+      console.log('Registration response:', res.data)
+      return res.data
+    })
+  },
+
+  cancelRegistration: (eventId) => {
+    console.log('Cancel registration for event:', eventId)
+    return api.post(`/events/${eventId}/cancel`, {}).then((res) => {
+      console.log('Cancel registration response:', res.data)
+      return res.data
+    })
+  },
 }
-
 export const ticketAPI = {
   getMyTickets: () => api.get('/tickets/my_tickets').then((res) => res.data),
 

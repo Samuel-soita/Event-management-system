@@ -127,27 +127,34 @@ const EventDetails = () => {
     }
   }
 
-  const completeRegistration = async (transactionCode) => {
-    try {
-      const result = await registerForEvent(id, {
-        ...registrationData,
-        paymentMethod: 'mpesa',
-        transactionCode,
-        paidAmount: calculateTotalAmount(),
-      })
+const completeRegistration = async (transactionCode) => {
+  try {
+    const result = await registerForEvent(id, {
+      ...registrationData,
+      paymentMethod: 'mpesa',
+      transactionCode,
+      paidAmount: calculateTotalAmount(),
+    })
 
-      if (result.success) {
-        setIsRegistered(true)
-        setShowRegistrationForm(false)
-        setShowMpesaPayment(false)
-        await getEventById(id)
-      } else {
-        setError(result.error || 'Registration failed after payment')
-      }
-    } catch (error) {
-      setError('Error completing registration')
+    console.log('Registration result:', result) // Add this for debugging
+
+    if (result.success) {
+      setIsRegistered(true)
+      setShowRegistrationForm(false)
+      setShowMpesaPayment(false)
+      await getEventById(id) // Refresh event data
+      setError('') // Clear any errors
+      await getEventById(id)
+    } else {
+      const errorMessage = result?.error || 'Registration failed after payment'
+      setError(errorMessage)
+      console.error('Registration failed:', errorMessage)
     }
+  } catch (error) {
+    console.error('Error completing registration:', error)
+    setError('Error completing registration: ' + error.message)
   }
+}
 
   const calculateTotalAmount = () => {
     const basePrice = currentEvent?.price || 0
