@@ -9,24 +9,20 @@ from .routes.feedback import feedback_bp
 from .routes.notifications import notifications_bp
 from config import Config
 
-
 def create_app():
     app = Flask(__name__)
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
     # ----------------- Enable CORS ----------------- #
-    # Allow requests from frontend (React on localhost:3000)
     CORS(
         app,
-        resources={r"/api/*": {"origins": ["http://localhost:3000", "https://event-management-system-five-topaz.vercel.app"]}},
+        resources={r"/api/*": {"origins": [
+            "http://localhost:3000", 
+            "https://event-management-system-five-topaz.vercel.app"
+        ]}},
         supports_credentials=True,
-        allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
-        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     )
-    # Explicitly allow headers and methods for preflight requests
-    app.config['CORS_HEADERS'] = 'Content-Type,Authorization,X-Requested-With'
-    app.config['CORS_METHODS'] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 
     # ----------------- Initialize Extensions ----------------- #
     db.init_app(app)
