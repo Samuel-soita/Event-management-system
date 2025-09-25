@@ -1,8 +1,6 @@
 import axios from 'axios'
 
-// ✅ Use environment variable for backend API
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_BASE_URL = 'http://localhost:5000/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -56,6 +54,7 @@ api.interceptors.response.use(
       method: error.config?.method,
     })
 
+    // Create a more informative error
     if (error.response) {
       const serverMessage =
         error.response.data?.message ||
@@ -84,6 +83,7 @@ export const authAPI = {
     try {
       const response = await api.post('/auth/login', { email, password })
 
+      // ✅ FIX: store token immediately so interceptors and getCurrentUser work
       if (response.data.token) {
         localStorage.setItem('token', response.data.token)
       }
@@ -118,6 +118,7 @@ export const authAPI = {
 
       const response = await api.post('/auth/register', cleanUserData)
 
+      // ✅ FIX: store token after registration too
       if (response.data.token) {
         localStorage.setItem('token', response.data.token)
       }
@@ -139,6 +140,7 @@ export const authAPI = {
       const token = localStorage.getItem('token')
       if (!token) throw new Error('No token found in localStorage')
 
+      // ✅ FIX: explicitly attach the Bearer token in headers
       const response = await api.get('/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -163,14 +165,19 @@ export const authAPI = {
 }
 
 export const feedbackAPI = {
+  // Submit feedback
   submitFeedback: async (feedbackData) => {
     const response = await api.post('/feedback/submit', feedbackData)
     return response.data
   },
+
+  // Get all feedback (admin only)
   getFeedback: async () => {
     const response = await api.get('/feedback/')
     return response.data
   },
+
+  // Get user's own feedback
   getMyFeedback: async () => {
     const response = await api.get('/feedback/my')
     return response.data
@@ -179,14 +186,19 @@ export const feedbackAPI = {
 
 export const eventAPI = {
   getEvents: (filters = {}) => api.get('/events', { params: filters }).then((res) => res.data),
+
   getEvent: (id) => api.get(`/events/${id}`).then((res) => res.data),
+
   createEvent: (eventData) => api.post('/events', eventData).then((res) => res.data),
+
   updateEvent: (id, eventData) => api.put(`/events/${id}`, eventData).then((res) => res.data),
+
   deleteEvent: (id) => api.delete(`/events/${id}`).then((res) => res.data),
 
   registerForEvent: (eventId, registrationData) => {
     console.log('Registration API call:', { eventId, registrationData })
 
+    // Transform the data to match what your backend expects
     const payload = {
       user_id: registrationData.user_id,
       ticket_type: registrationData.ticketType || 'general',
@@ -194,6 +206,7 @@ export const eventAPI = {
       dietary_preferences: registrationData.dietaryPreferences || '',
       notes: registrationData.notes || '',
       phone_number: registrationData.phoneNumber || '',
+      // Include payment data if it's a paid event
       ...(registrationData.paymentMethod && {
         payment_method: registrationData.paymentMethod,
         transaction_code: registrationData.transactionCode,
@@ -209,20 +222,27 @@ export const eventAPI = {
     })
   },
 
-  cancelRegistration: (eventId) =>
-    api.post(`/events/${eventId}/cancel`, {}).then((res) => res.data),
+  cancelRegistration: (eventId) => {
+    console.log('Cancel registration for event:', eventId)
+    return api.post(`/events/${eventId}/cancel`, {}).then((res) => {
+      console.log('Cancel registration response:', res.data)
+      return res.data
+    })
+  },
 }
-
 export const ticketAPI = {
   getMyTickets: () => api.get('/tickets/my_tickets').then((res) => res.data),
+
   bookTicket: (eventId, ticketData) =>
     api.post('/tickets/book', { event_id: eventId, ...ticketData }).then((res) => res.data),
+
   getTicket: (id) => api.get(`/tickets/${id}`).then((res) => res.data),
 }
 
 export const paymentAPI = {
   makePayment: (ticketId, paymentData) =>
     api.post(`/payments/pay/${ticketId}`, paymentData).then((res) => res.data),
+
   getPaymentHistory: () => api.get('/payments/history').then((res) => res.data),
 }
 

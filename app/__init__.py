@@ -9,33 +9,24 @@ from .routes.feedback import feedback_bp
 from .routes.notifications import notifications_bp
 from config import Config
 
+
 def create_app():
     app = Flask(__name__)
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
     # ----------------- Enable CORS ----------------- #
-    cors_origins = [
-        "http://localhost:3000",  # Dev
-        "https://event-management-system-five-topaz.vercel.app",  # Frontend Vercel preview
-        "https://event-management-system-ndy4jw0hv-samuels-projects-2d3d52d2.vercel.app"  # Frontend Vercel production
-    ]
-
+    # Allow requests from frontend (React on localhost:3000)
     CORS(
         app,
-        resources={r"/api/*": {"origins": cors_origins}},
+        resources={r"/api/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     )
-
-    # ----------------- Optional: Ensure headers for all responses ----------------- #
-    @app.after_request
-    def add_cors_headers(response):
-        response.headers.add("Access-Control-Allow-Origin", ", ".join(cors_origins))
-        response.headers.add("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Requested-With")
-        response.headers.add("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-        return response
+    # Explicitly allow headers and methods for preflight requests
+    app.config['CORS_HEADERS'] = 'Content-Type,Authorization,X-Requested-With'
+    app.config['CORS_METHODS'] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 
     # ----------------- Initialize Extensions ----------------- #
     db.init_app(app)
