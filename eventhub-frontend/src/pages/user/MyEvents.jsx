@@ -1,5 +1,7 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
+import { useEvents } from '../../contexts/EventContext'
 import {
   Calendar,
   MapPin,
@@ -7,7 +9,6 @@ import {
   Ticket,
   X,
   Search,
-  Filter,
   Eye,
   Download,
   Share2,
@@ -17,6 +18,10 @@ import {
   Mail,
   CheckCircle,
   Smartphone,
+  Loader,
+  AlertCircle,
+  DollarSign,
+  Clock,
 } from 'lucide-react'
 
 const MyEvents = () => {
@@ -24,69 +29,58 @@ const MyEvents = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [shareMenu, setShareMenu] = useState({ open: false, eventId: null })
   const [downloading, setDownloading] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const events = {
-    upcoming: [
-      {
-        id: 1,
-        title: 'Tech Innovation Conference',
-        date: '2024-07-22',
-        time: '09:00 AM - 05:00 PM',
-        location: 'San Francisco Convention Center, CA',
-        type: 'conference',
-        status: 'confirmed',
-        ticketId: 'TC2023-4892',
-        price: 199,
-        qrCode: 'TC2023-4892-QR',
-        organizer: 'Tech Events Inc.',
-        description: 'Join industry leaders for a day of innovation and networking',
-        paymentStatus: 'paid',
-        paymentMethod: 'mpesa',
-        transactionCode: 'MP123456789',
-      },
-      {
-        id: 2,
-        title: 'Summer Music Festival',
-        date: '2024-06-15',
-        time: '02:00 PM - 11:00 PM',
-        location: 'Central Park, New York',
-        type: 'concert',
-        status: 'confirmed',
-        ticketId: 'SMF2023-1567',
-        price: 75,
-        qrCode: 'SMF2023-1567-QR',
-        organizer: 'Music Festivals Co.',
-        description: 'Annual summer music festival featuring top artists',
-        paymentStatus: 'paid',
-        paymentMethod: 'mpesa',
-        transactionCode: 'MP123456790',
-      },
-    ],
-    past: [
-      {
-        id: 3,
-        title: 'Web Development Workshop',
-        date: '2024-03-10',
-        time: '10:00 AM - 04:00 PM',
-        location: 'Online Event',
-        type: 'workshop',
-        status: 'attended',
-        ticketId: 'WDW2023-0873',
-        price: 45,
-        qrCode: 'WDW2023-0873-QR',
-        organizer: 'Code Academy',
-        description: 'Hands-on web development workshop for beginners',
-        paymentStatus: 'paid',
-        paymentMethod: 'mpesa',
-        transactionCode: 'MP123456791',
-      },
-    ],
-  }
+  const { user } = useAuth()
+  const {
+    getMyAttendingEvents,
+    getUpcomingEvents,
+    getPastEvents,
+    loading: eventsLoading,
+  } = useEvents()
+
+  const [myEvents, setMyEvents] = useState({
+    upcoming: [],
+    past: [],
+  })
+
+  // Fetch user's events
+  useEffect(() => {
+    const fetchMyEvents = async () => {
+      if (!user) return
+
+      setLoading(true)
+      setError('')
+
+      try {
+        // Get all events user is attending
+        const attendingEvents = getMyAttendingEvents(user.id)
+
+        // Separate into upcoming and past
+        const now = new Date()
+        const upcoming = attendingEvents.filter((event) => new Date(event.start_time) > now)
+        const past = attendingEvents.filter((event) => new Date(event.start_time) <= now)
+
+        setMyEvents({
+          upcoming,
+          past,
+        })
+      } catch (err) {
+        console.error('Error fetching my events:', err)
+        setError('Failed to load your events. Please try again.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchMyEvents()
+  }, [user, getMyAttendingEvents])
 
   const handleShare = (platform, event) => {
     const eventUrl = `${window.location.origin}/events/${event.id}`
     const text = `I'm attending "${event.title}" on ${new Date(
-      event.date,
+      event.start_time,
     ).toLocaleDateString()}! Join me at this amazing event.`
 
     switch (platform) {
@@ -110,18 +104,13 @@ const MyEvents = () => {
         break
       case 'copy':
         navigator.clipboard.writeText(eventUrl)
-        // Show temporary success message
-        const originalText = event.shareButtonText
-        event.shareButtonText = 'Copied!'
-        setTimeout(() => {
-          event.shareButtonText = originalText
-        }, 2000)
+        alert('Event link copied to clipboard!')
         break
       case 'email':
         const subject = `I'm attending: ${event.title}`
         const body = `${text}\n\nEvent Details:\n- Date: ${new Date(
-          event.date,
-        ).toLocaleDateString()}\n- Time: ${event.time}\n- Location: ${
+          event.start_time,
+        ).toLocaleDateString()}\n- Time: ${formatTime(event.start_time)}\n- Location: ${
           event.location
         }\n\nGet your tickets: ${eventUrl}`
         window.open(
@@ -147,23 +136,28 @@ const MyEvents = () => {
 ═══════════════════════════════════════
       
 EVENT: ${event.title}
-DATE: ${new Date(event.date).toLocaleDateString('en-US', {
+DATE: ${new Date(event.start_time).toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     })}
-TIME: ${event.time}
-LOCATION: ${event.location}
-ORGANIZER: ${event.organizer}
+TIME: ${formatTime(event.start_time)}${event.end_time ? ` to ${formatTime(event.end_time)}` : ''}
+LOCATION: ${event.location || 'TBD'}
+ORGANIZER: ${event.organizer?.name || 'Event Organizer'}
 
-TICKET ID: ${event.ticketId}
-QR CODE: ${event.qrCode}
-PRICE: $${event.price}
+TICKET ID: ${event.ticket?.id || `EVT-${event.id}-${user.id}`}
+PRICE: $${event.price || 'Free'}
 
-PAYMENT METHOD: ${event.paymentMethod?.toUpperCase() || 'M-PESA'}
-TRANSACTION CODE: ${event.transactionCode}
-PAYMENT STATUS: ${event.paymentStatus?.toUpperCase() || 'PAID'}
+${
+  event.ticket?.payment_method
+    ? `
+PAYMENT METHOD: ${event.ticket.payment_method.toUpperCase()}
+TRANSACTION CODE: ${event.ticket.transaction_code || 'N/A'}
+PAYMENT STATUS: ${event.ticket.payment_status?.toUpperCase() || 'PAID'}
+`
+    : 'PAYMENT: Free Event'
+}
 
 ═══════════════════════════════════════
 INSTRUCTIONS:
@@ -171,7 +165,7 @@ INSTRUCTIONS:
 - Keep your ticket safe until the event
 - Arrive 30 minutes before start time
 
-Thank you for your purchase!
+Thank you for your registration!
 We look forward to seeing you at the event!
 
 🔒 This ticket is non-transferable
@@ -184,7 +178,7 @@ We look forward to seeing you at the event!
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `ticket-${event.ticketId}.txt`
+    a.download = `ticket-${event.id}-${user.id}.txt`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
@@ -193,26 +187,37 @@ We look forward to seeing you at the event!
     setDownloading(null)
   }
 
-  const getStatusColor = (status) => {
-    const colors = {
-      confirmed: 'text-green-600 bg-green-50 border-green-200',
-      pending: 'text-yellow-600 bg-yellow-50 border-yellow-200',
-      attended: 'text-blue-600 bg-blue-50 border-blue-200',
-      cancelled: 'text-red-600 bg-red-50 border-red-200',
+  const getStatusColor = (event) => {
+    const now = new Date()
+    const eventDate = new Date(event.start_time)
+
+    if (eventDate > now) {
+      return 'text-green-600 bg-green-50 border-green-200'
+    } else {
+      return 'text-blue-600 bg-blue-50 border-blue-200'
     }
-    return colors[status] || 'text-gray-600 bg-gray-50 border-gray-200'
   }
 
-  const getStatusIcon = (status) => {
-    const icons = {
-      confirmed: <CheckCircle className="h-4 w-4" />,
-      attended: <CheckCircle className="h-4 w-4" />,
-      pending: (
-        <div className="h-4 w-4 rounded-full border-2 border-yellow-600 border-t-transparent animate-spin" />
-      ),
-      cancelled: <X className="h-4 w-4" />,
+  const getStatusText = (event) => {
+    const now = new Date()
+    const eventDate = new Date(event.start_time)
+
+    if (eventDate > now) {
+      return 'Confirmed'
+    } else {
+      return 'Attended'
     }
-    return icons[status] || <Calendar className="h-4 w-4" />
+  }
+
+  const getStatusIcon = (event) => {
+    const now = new Date()
+    const eventDate = new Date(event.start_time)
+
+    if (eventDate > now) {
+      return <CheckCircle className="h-4 w-4" />
+    } else {
+      return <CheckCircle className="h-4 w-4" />
+    }
   }
 
   const getTypeColor = (type) => {
@@ -237,12 +242,57 @@ We look forward to seeing you at the event!
     return icons[type] || '🎫'
   }
 
-  const filteredEvents = events[activeTab].filter(
+  const formatTime = (dateString) => {
+    if (!dateString) return 'TBD'
+    return new Date(dateString).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+  }
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'TBD'
+    return new Date(dateString).toLocaleDateString('en-US', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  const filteredEvents = myEvents[activeTab].filter(
     (event) =>
       event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       event.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.ticketId.toLowerCase().includes(searchTerm.toLowerCase()),
+      (event.ticket?.id && event.ticket.id.toLowerCase().includes(searchTerm.toLowerCase())),
   )
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-gray-600">Loading your events...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Events</h3>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <button onClick={() => window.location.reload()} className="btn btn-primary">
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen py-8 bg-gray-50">
@@ -266,7 +316,9 @@ We look forward to seeing you at the event!
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              {tab === 'upcoming' ? '📅 Upcoming Events' : '📋 Past Events'}
+              {tab === 'upcoming'
+                ? `📅 Upcoming Events (${myEvents.upcoming.length})`
+                : `📋 Past Events (${myEvents.past.length})`}
             </button>
           ))}
         </div>
@@ -306,7 +358,7 @@ We look forward to seeing you at the event!
               <p className="text-gray-500 mb-4">
                 {searchTerm
                   ? 'Try adjusting your search terms'
-                  : `You don't have any ${activeTab} events`}
+                  : `You haven't registered for any ${activeTab} events yet`}
               </p>
               {!searchTerm && activeTab === 'upcoming' && (
                 <Link to="/events" className="btn btn-primary">
@@ -325,10 +377,10 @@ We look forward to seeing you at the event!
                   <div className="flex items-start space-x-4 flex-1">
                     <div
                       className={`w-16 h-16 ${getTypeColor(
-                        event.type,
+                        event.category,
                       )} rounded-xl flex items-center justify-center text-white text-2xl`}
                     >
-                      {getTypeIcon(event.type)}
+                      {getTypeIcon(event.category)}
                     </div>
                     <div className="flex-1">
                       <h3 className="text-xl font-semibold text-gray-900 mb-2">{event.title}</h3>
@@ -338,28 +390,37 @@ We look forward to seeing you at the event!
                         <div className="flex items-center text-gray-600">
                           <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
                           <span>
-                            {new Date(event.date).toLocaleDateString('en-US', {
-                              weekday: 'short',
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}{' '}
-                            • {event.time}
+                            {formatDate(event.start_time)} • {formatTime(event.start_time)}
+                            {event.end_time && ` to ${formatTime(event.end_time)}`}
                           </span>
                         </div>
                         <div className="flex items-center text-gray-600">
                           <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
-                          <span>{event.location}</span>
+                          <span>{event.location || 'TBD'}</span>
+                        </div>
+                        <div className="flex items-center text-gray-600">
+                          <DollarSign className="h-4 w-4 mr-2 flex-shrink-0" />
+                          <span>Price: ${event.price || 'Free'}</span>
+                        </div>
+                        <div className="flex items-center text-gray-600">
+                          <Users className="h-4 w-4 mr-2 flex-shrink-0" />
+                          <span>Attendees: {event.attendees?.length || 0}</span>
                         </div>
                       </div>
 
                       {/* Payment Status */}
-                      {event.paymentStatus === 'paid' && (
+                      {event.ticket?.payment_method && (
                         <div className="flex items-center mt-3 text-green-600 text-sm">
                           <Smartphone className="h-4 w-4 mr-1" />
-                          <span>Paid via {event.paymentMethod?.toUpperCase()}</span>
+                          <span>Paid via {event.ticket.payment_method.toUpperCase()}</span>
                           <span className="mx-2">•</span>
-                          <span>Ref: {event.transactionCode}</span>
+                          <span>Ref: {event.ticket.transaction_code}</span>
+                        </div>
+                      )}
+                      {(!event.price || event.price === 0) && (
+                        <div className="flex items-center mt-3 text-blue-600 text-sm">
+                          <CheckCircle className="h-4 w-4 mr-1" />
+                          <span>Free Event - Registration Confirmed</span>
                         </div>
                       )}
                     </div>
@@ -368,14 +429,16 @@ We look forward to seeing you at the event!
                   <div className="text-right ml-4">
                     <div
                       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                        event.status,
+                        event,
                       )} mb-2`}
                     >
-                      {getStatusIcon(event.status)}
-                      <span className="capitalize">{event.status}</span>
+                      {getStatusIcon(event)}
+                      <span>{getStatusText(event)}</span>
                     </div>
-                    <p className="text-2xl font-bold text-primary">${event.price}</p>
-                    <p className="text-sm text-gray-500 mt-1">Ticket: {event.ticketId}</p>
+                    <p className="text-2xl font-bold text-primary">${event.price || 'Free'}</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Registered: {formatDate(event.registration_date)}
+                    </p>
                   </div>
                 </div>
 
@@ -383,12 +446,14 @@ We look forward to seeing you at the event!
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
                     <div className="flex items-center">
                       <Users className="h-4 w-4 mr-1" />
-                      <span>Organizer: ${event.organizer}</span>
+                      <span>Organizer: {event.organizer?.name || 'Event Organizer'}</span>
                     </div>
-                    <div className="flex items-center">
-                      <Ticket className="h-4 w-4 mr-1" />
-                      <span>QR: {event.qrCode}</span>
-                    </div>
+                    {event.ticket?.id && (
+                      <div className="flex items-center">
+                        <Ticket className="h-4 w-4 mr-1" />
+                        <span>Ticket ID: {event.ticket.id}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center space-x-2 relative">
