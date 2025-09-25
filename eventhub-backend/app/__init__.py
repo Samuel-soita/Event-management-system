@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
@@ -14,23 +14,28 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    allowed_origins = [
-        "http://localhost:3000",
-        "https://event-management-system-yn2p.vercel.app",
-        # add every preview/deployment URL manually here
-    ]
+    # ----------------- Dynamic CORS ----------------- #
+    def get_cors_origin():
+        origin = request.headers.get("Origin")
+        if origin and (origin.startswith("http://localhost:3000") or origin.endswith(".vercel.app")):
+            return origin
+        return None
 
     CORS(
         app,
-        resources={r"/api/*": {"origins": allowed_origins}},
+        resources={r"/api/*": {"origins": get_cors_origin}},
         supports_credentials=True,
-        expose_headers=["Content-Type", "Authorization"],
+        expose_headers=["Content-Type", "Authorization", "X-Requested-With"],
+        allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
 
+    # ----------------- Initialize Extensions ----------------- #
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
 
+    # ----------------- Register Blueprints ----------------- #
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(tickets_bp, url_prefix="/api/tickets")
