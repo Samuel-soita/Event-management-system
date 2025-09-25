@@ -2,11 +2,22 @@
 from app import create_app
 from app.extensions import db
 from app.models import User, Event, Ticket, Payment
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import os
 import secrets
 import hashlib
 
+# -------------------- UTILS -------------------- #
+def generate_qr_data(ticket_id, user_id, event_id):
+    """Generate unique QR code data for a ticket"""
+    unique_string = f"{ticket_id}-{user_id}-{event_id}-{secrets.token_hex(8)}"
+    return f"TICKET-{hashlib.md5(unique_string.encode()).hexdigest()[:16].upper()}"
+
+def generate_transaction_code():
+    """Generate unique transaction code"""
+    return f"TXN-{secrets.token_hex(4).upper()}"
+
+# -------------------- DATABASE SETUP -------------------- #
 def setup_database():
     """Ensure database tables exist with correct schema"""
     app = create_app()
@@ -21,15 +32,9 @@ def setup_database():
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
         print("Tables created:", tables)
-        if 'ticket' in tables:
-            print("Ticket table columns:", [col['name'] for col in inspector.get_columns('ticket')])
         return True
 
-def generate_qr_data(ticket_id, user_id, event_id):
-    """Generate unique QR code data for a ticket"""
-    unique_string = f"{ticket_id}-{user_id}-{event_id}-{secrets.token_hex(8)}"
-    return f"TICKET-{hashlib.md5(unique_string.encode()).hexdigest()[:16].upper()}"
-
+# -------------------- SEED USERS -------------------- #
 def create_users():
     users_data = [
         {"username": "admin", "email": "admin@eventify.com", "role": "admin", "password": "admin123", "phone_number": "254700000001"},
@@ -41,27 +46,29 @@ def create_users():
     ]
     users = []
     for u in users_data:
-        try:
-            user = User(
-                username=u["username"],
-                email=u["email"],
-                role=u["role"],
-                phone_number=u["phone_number"]
-            )
-            user.set_password(u["password"])
-            db.session.add(user)
-            users.append(user)
-        except Exception as e:
-            print(f"Error creating user {u['username']}: {e}")
+        existing_user = User.query.filter_by(email=u["email"]).first()
+        if existing_user:
+            users.append(existing_user)
+            continue
+        user = User(
+            username=u["username"],
+            email=u["email"],
+            role=u["role"],
+            phone_number=u["phone_number"]
+        )
+        user.set_password(u["password"])
+        db.session.add(user)
+        users.append(user)
     db.session.commit()
-    print(f"Created {len(users)} users")
+    print(f"Users in DB: {[u.email for u in users]}")
     return users
 
+# -------------------- SEED EVENTS -------------------- #
 def create_events(users):
     events_data = [
         {
             "title": "Tech Conference 2024",
-            "description": "Annual technology conference featuring latest innovations in AI, Web Development, and Cloud Computing. Join industry leaders for a day of learning and networking.",
+            "description": "Annual technology conference featuring latest innovations in AI, Web Development, and Cloud Computing.",
             "location": "Nairobi Convention Center",
             "start_time": datetime.now() + timedelta(days=7),
             "end_time": datetime.now() + timedelta(days=7, hours=8),
@@ -74,7 +81,7 @@ def create_events(users):
         },
         {
             "title": "Summer Music Festival",
-            "description": "Live music performance with top local artists. Food, drinks, and amazing vibes for a perfect summer day.",
+            "description": "Live music performance with top local artists. Food, drinks, and amazing vibes.",
             "location": "Carnivore Grounds", 
             "start_time": datetime.now() + timedelta(days=14),
             "end_time": datetime.now() + timedelta(days=14, hours=12),
@@ -87,7 +94,7 @@ def create_events(users):
         },
         {
             "title": "Startup Pitch Competition",
-            "description": "Entrepreneurs pitch innovative ideas to investors. Great opportunity for networking and funding.",
+            "description": "Entrepreneurs pitch innovative ideas to investors.",
             "location": "iHub Nairobi",
             "start_time": datetime.now() + timedelta(days=21),
             "end_time": datetime.now() + timedelta(days=21, hours=6),
@@ -124,16 +131,18 @@ def create_events(users):
     ]
     events = []
     for e in events_data:
-        try:
-            event = Event(**e)
-            db.session.add(event)
-            events.append(event)
-        except Exception as exc:
-            print(f"Error creating event {e['title']}: {exc}")
+        existing_event = Event.query.filter_by(title=e["title"]).first()
+        if existing_event:
+            events.append(existing_event)
+            continue
+        event = Event(**e)
+        db.session.add(event)
+        events.append(event)
     db.session.commit()
-    print(f"Created {len(events)} events")
+    print(f"Events in DB: {[e.title for e in events]}")
     return events
 
+# -------------------- SEED TICKETS -------------------- #
 def create_tickets(users, events):
     tickets_data = [
         {"event_id": events[0].id, "user_id": users[1].id, "price": 1500.00, "status": "confirmed"},
@@ -151,57 +160,55 @@ def create_tickets(users, events):
     ]
     tickets = []
     for i, t in enumerate(tickets_data, 1):
-        try:
-            ticket = Ticket(
-                event_id=t["event_id"],
-                user_id=t["user_id"],
-                price=t["price"],
-                status=t["status"],
-                qr_data=generate_qr_data(i, t["user_id"], t["event_id"])
-            )
-            db.session.add(ticket)
-            tickets.append(ticket)
-        except Exception as exc:
-            print(f"Error creating ticket for user {t['user_id']}: {exc}")
+        existing_ticket = Ticket.query.filter_by(user_id=t["user_id"], event_id=t["event_id"]).first()
+        if existing_ticket:
+            tickets.append(existing_ticket)
+            continue
+        ticket = Ticket(
+            event_id=t["event_id"],
+            user_id=t["user_id"],
+            price=t["price"],
+            status=t["status"],
+            qr_data=generate_qr_data(i, t["user_id"], t["event_id"])
+        )
+        db.session.add(ticket)
+        tickets.append(ticket)
     db.session.commit()
-    print(f"Created {len(tickets)} tickets")
+    print(f"Tickets in DB: {len(tickets)}")
     return tickets
 
+# -------------------- SEED PAYMENTS -------------------- #
 def create_payments(tickets):
-    payments_data = [
-        {"ticket_idx": 0, "amount": 1500.00, "status": "completed", "transaction_code": "MPESA001"},
-        {"ticket_idx": 2, "amount": 1200.00, "status": "completed", "transaction_code": "MPESA002"},
-        {"ticket_idx": 3, "amount": 1500.00, "status": "completed", "transaction_code": "MPESA003"},
-        {"ticket_idx": 4, "amount": 800.00, "status": "completed", "transaction_code": "MPESA004"},
-        {"ticket_idx": 5, "amount": 500.00, "status": "completed", "transaction_code": "MPESA005"},
-        {"ticket_idx": 6, "amount": 2500.00, "status": "completed", "transaction_code": "MPESA006"},
-        {"ticket_idx": 7, "amount": 1200.00, "status": "completed", "transaction_code": "MPESA007"},
-        {"ticket_idx": 8, "amount": 0.00, "status": "completed", "transaction_code": "FREE001"},
-        {"ticket_idx": 9, "amount": 0.00, "status": "completed", "transaction_code": "FREE002"},
-        {"ticket_idx": 11, "amount": 500.00, "status": "completed", "transaction_code": "MPESA008"},
-    ]
     payments = []
-    for p in payments_data:
-        ticket = tickets[p["ticket_idx"]]
-        try:
-            payment = Payment(
-                ticket_id=ticket.id,
-                user_id=ticket.user_id,
-                event_id=ticket.event_id,
-                amount=p["amount"],
-                status=p["status"],
-                transaction_code=p["transaction_code"],
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
-            )
-            db.session.add(payment)
-            payments.append(payment)
-        except Exception as exc:
-            print(f"Error creating payment for ticket {ticket.id}: {exc}")
-    db.session.commit()
-    print(f"Created {len(payments)} payments")
+    for ticket in tickets:
+        existing_payment = Payment.query.filter_by(ticket_id=ticket.id).first()
+        if existing_payment:
+            payments.append(existing_payment)
+            continue
+
+        transaction_code = generate_transaction_code()
+
+        payment = Payment(
+            ticket_id=ticket.id,
+            user_id=ticket.user_id,
+            event_id=ticket.event_id,
+            amount=ticket.price,
+            status="completed" if ticket.price > 0 else "free",
+            transaction_code=transaction_code,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
+        )
+        db.session.add(payment)
+        payments.append(payment)
+    try:
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        print(f"Error committing payments: {exc}")
+    print(f"Payments in DB: {len(payments)}")
     return payments
 
+# -------------------- SEED DATABASE -------------------- #
 def seed_database():
     app = create_app()
     with app.app_context():
