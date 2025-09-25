@@ -14,14 +14,15 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # ----------------- Dynamic CORS ----------------- #
+    # ----------------- Allowed Origins ----------------- #
     allowed_origins = [
         "http://localhost:3000",
         "https://event-management-system-yn2p.vercel.app",
-        # Add other deployment URLs here
+        # add more deployed URLs if needed
     ]
 
-    def cors_origin():
+    # ----------------- Dynamic CORS ----------------- #
+    def get_origin():
         origin = request.headers.get("Origin")
         if origin in allowed_origins:
             return origin
@@ -29,7 +30,7 @@ def create_app():
 
     CORS(
         app,
-        resources={r"/api/*": {"origins": cors_origin}},
+        resources={r"/api/*": {"origins": allowed_origins}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
