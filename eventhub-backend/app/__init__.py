@@ -1,5 +1,6 @@
-from flask import Flask, request
+from flask import Flask
 from flask_cors import CORS
+import re
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -8,32 +9,21 @@ from .routes.payments import payments_bp
 from .routes.feedback import feedback_bp
 from .routes.notifications import notifications_bp
 from config import Config
-import re
-
 
 def create_app():
     app = Flask(__name__)
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # ----------------- Dynamic CORS ----------------- #
-    def cors_origin_validator(origin):
-        if origin is None:
-            return False
-        # Allow localhost for dev
-        if origin.startswith("http://localhost:"):
-            return True
-        # Allow any Vercel frontend domain (preview or production)
-        if re.match(r"^https:\/\/.*\.vercel\.app$", origin):
-            return True
-        return False
-
+    # ----------------- Enable CORS ----------------- #
+    # Allow localhost for dev and all Vercel deployments
     CORS(
         app,
-        resources={r"/api/*": {"origins": cors_origin_validator}},
+        resources={r"/api/*": {"origins": [r"http://localhost:3000", r"https://*.vercel.app"]}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
-        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        send_wildcard=True,  # important for dynamic origins
     )
 
     # ----------------- Initialize Extensions ----------------- #
@@ -49,7 +39,6 @@ def create_app():
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
 
-    # ----------------- Root Route ----------------- #
     @app.route("/")
     def index():
         return {"message": "Event Management Backend is running!"}
