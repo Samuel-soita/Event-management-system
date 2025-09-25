@@ -7,7 +7,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5000', // ✅ local Flask server
         changeOrigin: true,
       },
     },
@@ -15,5 +15,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+  },
+  define: {
+    // ✅ Makes env variable available in frontend
+    'process.env': process.env,
   },
 })
