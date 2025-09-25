@@ -19,7 +19,7 @@ def create_app():
     # Allow requests from frontend (React on localhost:3000)
     CORS(
         app,
-        resources={r"/api/*": {"origins": ["https://event-management-system-fu6s.onrender.com"]}},
+        resources={r"/api/*": {"origins": ["https://event-management-system-yn2p.vercel.app/"]}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
