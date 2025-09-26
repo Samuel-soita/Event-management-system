@@ -17,14 +17,30 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # 🔑 Security key for JWT tokens (move to ENV in production!)
-    app.config["JWT_SECRET_KEY"] = "super-secret"
+    # ✅ Load configuration FROM Config class only (remove duplicate JWT_SECRET_KEY)
     app.config.from_object(Config)
 
     # 🔌 Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+
+    # 🌍 CORS Configuration - SIMPLIFIED VERSION
+    allowed_origins = [
+        "http://localhost:3000",   # React local dev
+        "http://127.0.0.1:3000",   # Alternate localhost
+        "https://event-management-system-id11.onrender.com",  # Your Render backend
+        "https://event-management-system-yn2p-2pphuji7w.vercel.app",  # Vercel preview
+        "https://event-management-system-yn2p-9q8y0js2z.vercel.app",  # Another preview
+        "https://event-management-system-yn2p.vercel.app",  # Main Vercel domain
+    ]
+
+    # ✅ SIMPLIFIED CORS configuration
+    CORS(
+        app,
+        origins=allowed_origins,  # Directly pass the list of origins
+        supports_credentials=True
+    )
 
     # 📦 Register blueprints
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -33,22 +49,6 @@ def create_app():
     app.register_blueprint(payments_bp, url_prefix="/api/payments")
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
-
-    # 🌍 Explicitly allowed origins
-    allowed_origins = [
-        "http://localhost:3000",   # React local dev
-        "http://127.0.0.1:3000",   # Alternate localhost
-        "https://event-management-system-id11.onrender.com",  # Your Render backend (optional)
-        "https://event-management-system-yn2p-2pphuji7w.vercel.app",  # Vercel preview
-        "https://event-management-system-yn2p-9q8y0js2z.vercel.app",  # Another preview
-    ]
-
-    # ✅ Configure Flask-CORS
-    CORS(
-        app,
-        resources={r"/api/*": {"origins": allowed_origins}},
-        supports_credentials=True
-    )
 
     # 🏠 Root health-check route
     @app.route("/")
