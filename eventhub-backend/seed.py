@@ -1,7 +1,7 @@
 # seed.py
 from app import create_app
 from app.extensions import db
-from app.models import User, Event, Ticket, Payment
+from app.models import User, Event, Ticket, Payment, Notification  # <-- added Notification
 from datetime import datetime, timedelta, timezone
 import os
 import secrets
@@ -208,6 +208,31 @@ def create_payments(tickets):
     print(f"Payments in DB: {len(payments)}")
     return payments
 
+# -------------------- SEED NOTIFICATIONS -------------------- #
+def create_notifications(users, events):
+    notifications = []
+    for user in users:
+        # Notify about the first 2 upcoming events
+        for event in events[:2]:
+            existing = Notification.query.filter_by(user_id=user.id, related_entity_id=event.id).first()
+            if existing:
+                notifications.append(existing)
+                continue
+            notif = Notification(
+                user_id=user.id,
+                title=f"Upcoming Event: {event.title}",
+                message=f"Hi {user.username}, remember {event.title} starts on {event.start_time.strftime('%Y-%m-%d %H:%M')}.",
+                type="info",
+                related_entity_type="event",
+                related_entity_id=event.id,
+                created_at=datetime.now(timezone.utc)
+            )
+            db.session.add(notif)
+            notifications.append(notif)
+    db.session.commit()
+    print(f"Notifications in DB: {len(notifications)}")
+    return notifications
+
 # -------------------- SEED DATABASE -------------------- #
 def seed_database():
     app = create_app()
@@ -218,6 +243,7 @@ def seed_database():
         events = create_events(users)
         tickets = create_tickets(users, events)
         payments = create_payments(tickets)
+        notifications = create_notifications(users, events)
         print("\n🎉 Database seeding complete!")
 
 if __name__ == "__main__":
