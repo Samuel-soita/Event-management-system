@@ -10,7 +10,7 @@ class Config:
     # ---------------- Database ----------------
     # Use PostgreSQL on Render
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or \
-        "postgresql://eventpostgres_user:dEGw5ux1r3XKvBujf8FhDYNS01Y5bMrt@dpg-d3b26ujipnbc73fh42cg-a.oregon-postgres.render.com/eventpostgres"
+        "postgresql+psycopg://eventpostgres_user:dEGw5ux1r3XKvBujf8FhDYNS01Y5bMrt@dpg-d3b26ujipnbc73fh42cg-a.oregon-postgres.render.com/eventpostgres"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ---------------- JWT ----------------
