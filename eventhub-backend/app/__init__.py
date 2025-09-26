@@ -1,5 +1,5 @@
-from flask import Flask
-from flask_cors import CORS   # <-- enhancement
+from flask import Flask, request
+from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -25,14 +25,20 @@ def create_app():
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
 
-    # ✅ Enhancement: let flask-cors handle everything
-    allowed_origins = [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "https://event-management-system-yn2p.vercel.app",
-        "https://*.vercel.app"
-    ]
-    CORS(app, resources={r"/api/*": {"origins": allowed_origins}}, supports_credentials=True)
+    # ✅ Dynamically allow Vercel & localhost
+    def cors_origin(origin):
+        if origin and (
+            origin.startswith("http://localhost")
+            or origin.endswith(".vercel.app")
+        ):
+            return origin
+        return None
+
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": cors_origin}},
+        supports_credentials=True
+    )
 
     @app.route("/")
     def index():
