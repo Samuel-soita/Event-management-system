@@ -30,6 +30,25 @@ def create_app():
         "https://event-management-system-yn2p.vercel.app"
     ]
 
+    # ✅ Handle preflight requests
+    @app.before_request
+    def handle_options():
+        if request.method == "OPTIONS":
+            response = app.make_default_options_response()
+            origin = request.headers.get("Origin")
+            if origin and (origin in allowed_origins or origin.endswith(".vercel.app")):
+                response.headers.add("Access-Control-Allow-Origin", origin)
+                response.headers.add("Access-Control-Allow-Credentials", "true")
+                response.headers.add(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type,Authorization,X-Requested-With",
+                )
+                response.headers.add(
+                    "Access-Control-Allow-Methods",
+                    "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+                )
+            return response
+
     @app.after_request
     def add_cors_headers(response):
         origin = request.headers.get("Origin")
