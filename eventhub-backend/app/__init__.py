@@ -26,7 +26,7 @@ def create_app():
 
     allowed_origins = [
         "http://localhost:3000",
-        "http://localhost:5173"
+        "http://localhost:5173",
         "https://event-management-system-yn2p.vercel.app"
     ]
 
