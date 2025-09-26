@@ -8,8 +8,9 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or "super-secret-key"
 
     # ---------------- Database ----------------
-    # Updated path: go one folder up to access db.sqlite3
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or f"sqlite:///{os.path.join(basedir, '../db.sqlite3')}"
+    # Use PostgreSQL on Render
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or \
+        "postgresql://eventpostgres_user:dEGw5ux1r3XKvBujf8FhDYNS01Y5bMrt@dpg-d3b26ujipnbc73fh42cg-a.oregon-postgres.render.com/eventpostgres"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ---------------- JWT ----------------
