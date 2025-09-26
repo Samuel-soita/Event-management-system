@@ -20,7 +20,7 @@ export default defineConfig({
   define: {
     // Ensure VITE_API_URL is available in your code
     'import.meta.env.VITE_API_URL': JSON.stringify(
-      process.env.VITE_API_URL || 'https://event-management-system89.onrender.com/api'
+      process.env.VITE_API_URL || 'https://event-management-system-id11.onrender.com/api'
     ),
   },
 })
