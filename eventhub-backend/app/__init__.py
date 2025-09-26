@@ -1,4 +1,4 @@
-from flask import Flask, request
+from flask import Flask
 from flask_cors import CORS
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
@@ -21,12 +21,12 @@ def create_app():
     app.config["JWT_SECRET_KEY"] = "super-secret"
     app.config.from_object(Config)
 
-    # 🔌 Initialize extensions (DB, Migrations, JWT)
+    # 🔌 Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
 
-    # 📦 Register blueprints (API endpoints grouped by feature)
+    # 📦 Register blueprints
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(tickets_bp, url_prefix="/api/tickets")
@@ -34,13 +34,13 @@ def create_app():
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
 
-    # 🌍 Allowed origins:
-    # - Local dev servers
-    # - Any Vercel preview or production domain (*.vercel.app)
-    # - Add production custom domain here if you use one
+    # 🌍 Explicitly allowed origins
     allowed_origins = [
-        r"http://localhost:\d+",     # Matches localhost:3000, 5173, etc.
-        r"https://.*\.vercel\.app"   # Matches ANY Vercel deployment
+        "http://localhost:3000",   # React local dev
+        "http://127.0.0.1:3000",   # Alternate localhost
+        "https://event-management-system-id11.onrender.com",  # Your Render backend (optional)
+        "https://event-management-system-yn2p-2pphuji7w.vercel.app",  # Vercel preview
+        "https://event-management-system-yn2p-9q8y0js2z.vercel.app",  # Another preview
     ]
 
     # ✅ Configure Flask-CORS
