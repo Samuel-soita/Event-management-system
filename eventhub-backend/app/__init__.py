@@ -1,4 +1,5 @@
 from flask import Flask, request
+from flask_cors import CORS   # <-- enhancement
 from .extensions import db, migrate, jwt
 from .routes.auth import auth_bp
 from .routes.events import events_bp
@@ -30,7 +31,15 @@ def create_app():
         "https://event-management-system-yn2p.vercel.app"
     ]
 
-    # ✅ Handle preflight requests
+    # ✅ Enhancement: automatically handle OPTIONS + response headers with flask-cors
+    CORS(app, resources={
+        r"/api/*": {
+            "origins": allowed_origins + ["https://*.vercel.app"],
+            "supports_credentials": True
+        }
+    })
+
+    # ✅ Keep your existing preflight handler
     @app.before_request
     def handle_options():
         if request.method == "OPTIONS":
