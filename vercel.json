@@ -1,9 +1,5 @@
 {
     "version": 2,
-    "buildCommand": "cd eventhub-frontend && npm run build",
-    "outputDirectory": "eventhub-frontend/dist",
-    "installCommand": "cd eventhub-frontend && npm install",
-    "framework": "vite",
     "builds": [
         {
             "src": "eventhub-frontend/package.json",
