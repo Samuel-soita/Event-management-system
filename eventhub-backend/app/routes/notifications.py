@@ -4,7 +4,6 @@ from flask_jwt_extended import jwt_required, get_jwt_identity, verify_jwt_in_req
 from flask_jwt_extended.exceptions import NoAuthorizationError, InvalidHeaderError, JWTDecodeError
 from app.models import Notification
 from app.extensions import db
-from flask_cors import cross_origin
 
 # ------------------- Blueprint -------------------
 notifications_bp = Blueprint(
@@ -14,12 +13,8 @@ notifications_bp = Blueprint(
 )
 
 # ------------------- GET Notifications -------------------
-@notifications_bp.route('/', methods=['GET', 'OPTIONS'], strict_slashes=False)
-@cross_origin(origins=["http://localhost:3000", "https://event-management-system-rosy-delta.vercel.app"], supports_credentials=True)
+@notifications_bp.route('/', methods=['GET'], strict_slashes=False)
 def get_notifications():
-    if request.method == 'OPTIONS':
-        return '', 204
-
     try:
         verify_jwt_in_request(optional=False)
         current_user_id = int(get_jwt_identity())
@@ -55,12 +50,8 @@ def get_notifications():
 
 
 # ------------------- Mark single notification as read -------------------
-@notifications_bp.route('/<int:notification_id>/read', methods=['PUT', 'OPTIONS'])
-@cross_origin(origins=["http://localhost:3000", "https://event-management-system-rosy-delta.vercel.app"], supports_credentials=True)
+@notifications_bp.route('/<int:notification_id>/read', methods=['PUT'])
 def mark_as_read(notification_id):
-    if request.method == 'OPTIONS':
-        return '', 204
-
     try:
         verify_jwt_in_request()
         current_user_id = int(get_jwt_identity())
@@ -87,12 +78,8 @@ def mark_as_read(notification_id):
 
 
 # ------------------- Mark all notifications as read -------------------
-@notifications_bp.route('/read-all', methods=['PUT', 'OPTIONS'])
-@cross_origin(origins=["http://localhost:3000", "https://event-management-system-rosy-delta.vercel.app"], supports_credentials=True)
+@notifications_bp.route('/read-all', methods=['PUT'])
 def mark_all_as_read():
-    if request.method == 'OPTIONS':
-        return '', 204
-
     try:
         verify_jwt_in_request()
         current_user_id = int(get_jwt_identity())
@@ -115,12 +102,8 @@ def mark_all_as_read():
 
 
 # ------------------- Delete notification -------------------
-@notifications_bp.route('/<int:notification_id>', methods=['DELETE', 'OPTIONS'])
-@cross_origin(origins=["http://localhost:3000", "https://event-management-system-rosy-delta.vercel.app"], supports_credentials=True)
+@notifications_bp.route('/<int:notification_id>', methods=['DELETE'])
 def delete_notification(notification_id):
-    if request.method == 'OPTIONS':
-        return '', 204
-
     try:
         verify_jwt_in_request()
         current_user_id = int(get_jwt_identity())

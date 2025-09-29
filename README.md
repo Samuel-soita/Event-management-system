@@ -12,7 +12,7 @@ An Event Management System built with React and Flask that enables users to disc
 - **Log In / Log Out** – Secure access to the platform.
 - **Update Profile** – Manage personal details easily.
 - **Role-based Access** - Different permissions for users, organizers, and admins
--- **Session Management** - Secure token-based authentication
+- **Session Management** - Secure token-based authentication
 
 ### 📅 Browse Events
 - View upcoming events in an organized list.

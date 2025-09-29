@@ -1,8 +1,7 @@
 import axios from 'axios'
 
-const API_BASE_URL = 
-      import.meta.env.VITE_API_URL || '/api'
-      console.log("API_BASE_URL:", API_BASE_URL)
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+console.log('API_BASE_URL:', API_BASE_URL)
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -19,7 +18,6 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`
     }
 
-    // Log the request for debugging
     console.log('API Request:', {
       method: config.method?.toUpperCase(),
       url: config.url,
@@ -56,7 +54,6 @@ api.interceptors.response.use(
       method: error.config?.method,
     })
 
-    // Create a more informative error
     if (error.response) {
       const serverMessage =
         error.response.data?.message ||
@@ -85,7 +82,6 @@ export const authAPI = {
     try {
       const response = await api.post('/auth/login', { email, password })
 
-      // ✅ FIX: store token immediately so interceptors and getCurrentUser work
       if (response.data.token) {
         localStorage.setItem('token', response.data.token)
       }
@@ -120,7 +116,6 @@ export const authAPI = {
 
       const response = await api.post('/auth/register', cleanUserData)
 
-      // ✅ FIX: store token after registration too
       if (response.data.token) {
         localStorage.setItem('token', response.data.token)
       }
@@ -142,13 +137,16 @@ export const authAPI = {
       const token = localStorage.getItem('token')
       if (!token) throw new Error('No token found in localStorage')
 
-      // ✅ FIX: explicitly attach the Bearer token in headers
       const response = await api.get('/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       })
-      return response.data
+
+      // ✅ FIX: Backend returns { success: true, user: {...} }
+      // Return just the user object, not the wrapper
+      console.log('getCurrentUser response:', response.data)
+      return response.data.user || response.data
     } catch (error) {
       console.error('Get current user error:', error)
       throw error
@@ -158,7 +156,8 @@ export const authAPI = {
   updateProfile: async (profileData) => {
     try {
       const response = await api.put('/auth/profile', profileData)
-      return response.data
+      // Backend returns { success: true, user: {...} }
+      return response.data.user || response.data
     } catch (error) {
       console.error('Update profile error:', error)
       throw error
@@ -167,19 +166,16 @@ export const authAPI = {
 }
 
 export const feedbackAPI = {
-  // Submit feedback
   submitFeedback: async (feedbackData) => {
     const response = await api.post('/feedback/submit', feedbackData)
     return response.data
   },
 
-  // Get all feedback (admin only)
   getFeedback: async () => {
     const response = await api.get('/feedback/')
     return response.data
   },
 
-  // Get user's own feedback
   getMyFeedback: async () => {
     const response = await api.get('/feedback/my')
     return response.data
@@ -200,7 +196,6 @@ export const eventAPI = {
   registerForEvent: (eventId, registrationData) => {
     console.log('Registration API call:', { eventId, registrationData })
 
-    // Transform the data to match what your backend expects
     const payload = {
       user_id: registrationData.user_id,
       ticket_type: registrationData.ticketType || 'general',
@@ -208,7 +203,6 @@ export const eventAPI = {
       dietary_preferences: registrationData.dietaryPreferences || '',
       notes: registrationData.notes || '',
       phone_number: registrationData.phoneNumber || '',
-      // Include payment data if it's a paid event
       ...(registrationData.paymentMethod && {
         payment_method: registrationData.paymentMethod,
         transaction_code: registrationData.transactionCode,
@@ -232,6 +226,7 @@ export const eventAPI = {
     })
   },
 }
+
 export const ticketAPI = {
   getMyTickets: () => api.get('/tickets/my_tickets').then((res) => res.data),
 

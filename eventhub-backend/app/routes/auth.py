@@ -14,8 +14,13 @@ def register():
         if not data or not all(k in data for k in ["username", "email", "password"]):
             return jsonify({"success": False, "error": "Missing required fields"}), 400
 
+        # Check if email already exists
         if User.query.filter_by(email=data["email"]).first():
             return jsonify({"success": False, "error": "Email already exists"}), 400
+
+        # ✅ FIX: Also check if username already exists
+        if User.query.filter_by(username=data["username"]).first():
+            return jsonify({"success": False, "error": "Username already exists"}), 400
 
         user = User(
             username=data["username"],
