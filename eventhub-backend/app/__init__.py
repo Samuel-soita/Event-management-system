@@ -25,21 +25,14 @@ def create_app():
     migrate.init_app(app, db)
     jwt.init_app(app)
 
-    # 🌍 CORS Configuration - SIMPLIFIED VERSION
-    allowed_origins = [
-        "http://localhost:3000",   # React local dev
-        "http://127.0.0.1:3000",   # Alternate localhost
-        "https://event-management-system-id11.onrender.com",  # Your Render backend
-        "https://event-management-system-yn2p-2pphuji7w.vercel.app",  # Vercel preview
-        "https://event-management-system-yn2p-9q8y0js2z.vercel.app",  # Another preview
-        "https://event-management-system-yn2p.vercel.app",  # Main Vercel domain
-    ]
 
-    # ✅ SIMPLIFIED CORS configuration
+    # CORS Configuration - Use from Config
     CORS(
         app,
-        origins=allowed_origins,  # Directly pass the list of origins
-        supports_credentials=True
+        origins=app.config['CORS_ORIGINS'],
+        supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
     )
 
     # 📦 Register blueprints
