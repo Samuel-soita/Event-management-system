@@ -17,7 +17,7 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # ✅ Load configuration FROM Config class only (remove duplicate JWT_SECRET_KEY)
+    # ✅ Load configuration FROM Config class only
     app.config.from_object(Config)
 
     # 🔌 Initialize extensions
@@ -25,11 +25,33 @@ def create_app():
     migrate.init_app(app, db)
     jwt.init_app(app)
 
+    # 🌍 CORS Configuration - Allow all Vercel domains
+    allowed_origins = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+    ]
 
-    # CORS Configuration - Use from Config
+    # Custom origin checker for Vercel wildcard
+    def check_origin(origin):
+        """Allow localhost and all vercel.app domains"""
+        if not origin:
+            return False
+        
+        # Allow localhost origins
+        if origin in allowed_origins:
+            return True
+        
+        # Allow any *.vercel.app domain (all your Vercel deployments)
+        if origin.startswith('https://') and origin.endswith('.vercel.app'):
+            return True
+        
+        return False
+
     CORS(
         app,
-        origins=app.config['CORS_ORIGINS'],
+        origins=check_origin,
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization"],
         methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
