@@ -17,47 +17,24 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # ✅ Load configuration FROM Config class only
+    # Load configuration
     app.config.from_object(Config)
 
-    # 🔌 Initialize extensions
+    # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
 
-    # 🌍 CORS Configuration - Allow all Vercel domains
-    allowed_origins = [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:5173",
-    ]
-
-    # Custom origin checker for Vercel wildcard
-    def check_origin(origin):
-        """Allow localhost and all vercel.app domains"""
-        if not origin:
-            return False
-        
-        # Allow localhost origins
-        if origin in allowed_origins:
-            return True
-        
-        # Allow any *.vercel.app domain (all your Vercel deployments)
-        if origin.startswith('https://') and origin.endswith('.vercel.app'):
-            return True
-        
-        return False
-
+    # CORS Configuration - Simple and working
     CORS(
         app,
-        origins=check_origin,
+        resources={r"/api/*": {"origins": "*"}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization"],
         methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
     )
 
-    # 📦 Register blueprints
+    # Register blueprints
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(tickets_bp, url_prefix="/api/tickets")
@@ -65,7 +42,7 @@ def create_app():
     app.register_blueprint(feedback_bp, url_prefix="/api/feedback")
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
 
-    # 🏠 Root health-check route
+    # Root health-check route
     @app.route("/")
     def index():
         return {"message": "✅ Backend running!"}
