@@ -1,7 +1,7 @@
 # seed.py
 from app import create_app
 from app.extensions import db
-from app.models import User, Event, Ticket, Payment, Notification  # <-- added Notification
+from app.models import User, Event, Ticket, Payment, Notification
 from datetime import datetime, timedelta, timezone
 import os
 import secrets
@@ -19,19 +19,26 @@ def generate_transaction_code():
 
 # -------------------- DATABASE SETUP -------------------- #
 def setup_database():
-    """Ensure database tables exist with correct schema"""
+    """Ensure database tables exist with correct schema (SQLite only)"""
     app = create_app()
     with app.app_context():
-        db_path = app.config.get('SQLALCHEMY_DATABASE_URI', '').replace('sqlite:///', '')
-        if db_path and os.path.exists(db_path):
-            print(f"Removing existing database: {db_path}")
-            os.remove(db_path)
-        print("Creating database tables...")
-        db.create_all()
+        db_uri = app.config.get('SQLALCHEMY_DATABASE_URI', '')
+        
+        # Only delete/recreate for SQLite databases
+        if db_uri.startswith('sqlite:///'):
+            db_path = db_uri.replace('sqlite:///', '')
+            if db_path and os.path.exists(db_path):
+                print(f"Removing existing database: {db_path}")
+                os.remove(db_path)
+            print("Creating database tables...")
+            db.create_all()
+        else:
+            print("PostgreSQL detected - skipping database recreation (tables already exist from migrations)")
+        
         from sqlalchemy import inspect
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
-        print("Tables created:", tables)
+        print("Tables available:", tables)
         return True
 
 # -------------------- SEED USERS -------------------- #
@@ -48,6 +55,7 @@ def create_users():
     for u in users_data:
         existing_user = User.query.filter_by(email=u["email"]).first()
         if existing_user:
+            print(f"User {u['email']} already exists, skipping...")
             users.append(existing_user)
             continue
         user = User(
@@ -133,6 +141,7 @@ def create_events(users):
     for e in events_data:
         existing_event = Event.query.filter_by(title=e["title"]).first()
         if existing_event:
+            print(f"Event '{e['title']}' already exists, skipping...")
             events.append(existing_event)
             continue
         event = Event(**e)
@@ -162,6 +171,7 @@ def create_tickets(users, events):
     for i, t in enumerate(tickets_data, 1):
         existing_ticket = Ticket.query.filter_by(user_id=t["user_id"], event_id=t["event_id"]).first()
         if existing_ticket:
+            print(f"Ticket for user {t['user_id']} and event {t['event_id']} already exists, skipping...")
             tickets.append(existing_ticket)
             continue
         ticket = Ticket(
@@ -183,6 +193,7 @@ def create_payments(tickets):
     for ticket in tickets:
         existing_payment = Payment.query.filter_by(ticket_id=ticket.id).first()
         if existing_payment:
+            print(f"Payment for ticket {ticket.id} already exists, skipping...")
             payments.append(existing_payment)
             continue
 
@@ -216,6 +227,7 @@ def create_notifications(users, events):
         for event in events[:2]:
             existing = Notification.query.filter_by(user_id=user.id, related_entity_id=event.id).first()
             if existing:
+                print(f"Notification for user {user.id} and event {event.id} already exists, skipping...")
                 notifications.append(existing)
                 continue
             notif = Notification(
@@ -234,17 +246,32 @@ def create_notifications(users, events):
     return notifications
 
 # -------------------- SEED DATABASE -------------------- #
+def seed_data():
+    """Main seeding function - call this instead of seed_database"""
+    print("Seeding data...")
+    users = create_users()
+    events = create_events(users)
+    tickets = create_tickets(users, events)
+    payments = create_payments(tickets)
+    notifications = create_notifications(users, events)
+    print("\n🎉 Database seeding complete!")
+    return {
+        "users": len(users),
+        "events": len(events),
+        "tickets": len(tickets),
+        "payments": len(payments),
+        "notifications": len(notifications)
+    }
+
 def seed_database():
+    """Legacy function for backwards compatibility"""
     app = create_app()
     with app.app_context():
         setup_database()
-        print("Seeding data...")
-        users = create_users()
-        events = create_events(users)
-        tickets = create_tickets(users, events)
-        payments = create_payments(tickets)
-        notifications = create_notifications(users, events)
-        print("\n🎉 Database seeding complete!")
+        seed_data()
 
 if __name__ == "__main__":
-    seed_database()
+    app = create_app()
+    with app.app_context():
+        setup_database()
+        seed_data()

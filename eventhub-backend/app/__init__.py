@@ -10,6 +10,7 @@ from .routes.notifications import notifications_bp
 from config import Config
 
 
+
 def create_app():
     """
     Factory function to create and configure the Flask app.
@@ -46,5 +47,17 @@ def create_app():
     @app.route("/")
     def index():
         return {"message": "✅ Backend running!"}
+
+    # Seed endpoint (one-time use - )
+    @app.route("/api/seed", methods=["POST"])
+    def seed_database():
+        from seed import seed_data 
+        try:
+            seed_data()  #
+            return {"message": "Database seeded successfully"}, 200
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return {"error": str(e)}, 500
 
     return app
