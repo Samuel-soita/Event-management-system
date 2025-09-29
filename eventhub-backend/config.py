@@ -11,15 +11,11 @@ class Config:
     database_url = os.environ.get("DATABASE_URL")
     
     if database_url:
-        # Replace postgres:// with postgresql:// if needed
+        # Replace postgres:// with postgresql+psycopg:// for psycopg3
         if database_url.startswith("postgres://"):
-            database_url = database_url.replace("postgres://", "postgresql://", 1)
-        
-        # Use psycopg (version 3) driver
-        if "postgresql://" in database_url and "?" not in database_url:
-            database_url = database_url + "?driver=psycopg"
-        elif "postgresql://" in database_url:
-            database_url = database_url + "&driver=psycopg"
+            database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+        elif database_url.startswith("postgresql://"):
+            database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
     
     SQLALCHEMY_DATABASE_URI = database_url or "sqlite:///default.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
