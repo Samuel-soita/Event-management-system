@@ -6,6 +6,8 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
   const { user, loading } = useAuth()
   const location = useLocation()
 
+  console.log('ProtectedRoute: loading:', loading, 'user:', user, 'path:', location.pathname)
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -15,13 +17,16 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
   }
 
   if (!user) {
+    console.log('ProtectedRoute: No user, redirecting to login')
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
   if (requireAdmin && user.role !== 'admin') {
+    console.log('ProtectedRoute: Not admin, redirecting to dashboard')
     return <Navigate to="/dashboard" replace />
   }
 
+  console.log('ProtectedRoute: Access granted')
   return children
 }
 

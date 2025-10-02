@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react'
@@ -12,11 +12,20 @@ const Login = () => {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const { login } = useAuth()
+  const { login, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
   const from = location.state?.from?.pathname || '/dashboard'
+
+  // Auto-redirect if user is already logged in
+  useEffect(() => {
+    console.log('Login useEffect: user state changed:', user)
+    if (user) {
+      console.log('Login useEffect: User exists, redirecting to:', from)
+      navigate(from, { replace: true })
+    }
+  }, [user, navigate, from])
 
   const handleChange = (e) => {
     setFormData({
@@ -31,35 +40,28 @@ const Login = () => {
     setLoading(true)
     setError('')
 
-    console.log('Login: Starting login process...')
-    console.log('Login: Form data:', {
-      email: formData.email,
-      passwordLength: formData.password.length,
-    })
-    console.log('Login: Will redirect to:', from)
+    console.log('=== LOGIN ATTEMPT ===')
+    console.log('Email:', formData.email)
+    console.log('Target redirect:', from)
 
     try {
-      console.log('Login: Calling login function...')
       const result = await login(formData.email, formData.password)
 
-      console.log('Login: Login result:', result)
-      console.log('Login: Result success:', result?.success)
-      console.log('Login: Result error:', result?.error)
+      console.log('Login result:', result)
+      console.log('Result.success:', result?.success)
 
-      if (result.success) {
-        console.log('Login: Login successful, attempting navigation to:', from)
-        navigate(from, { replace: true })
-        console.log('Login: Navigation called')
+      if (result?.success) {
+        console.log('✓ Login successful!')
+        // The useEffect will handle navigation when user state updates
       } else {
-        console.log('Login: Login failed with error:', result.error)
-        setError(result.error || 'Login failed')
+        console.log('✗ Login failed:', result?.error)
+        setError(result?.error || 'Login failed. Please check your credentials.')
       }
     } catch (error) {
-      console.error('Login: Unexpected error during login:', error)
-      setError('An unexpected error occurred')
+      console.error('Login exception:', error)
+      setError('An unexpected error occurred. Please try again.')
     } finally {
       setLoading(false)
-      console.log('Login: Login process completed, loading set to false')
     }
   }
 
@@ -94,6 +96,7 @@ const Login = () => {
                 onChange={handleChange}
                 className="form-control pl-10"
                 placeholder="Enter your email"
+                disabled={loading}
               />
             </div>
           </div>
@@ -113,11 +116,13 @@ const Login = () => {
                 onChange={handleChange}
                 className="form-control pl-10 pr-10"
                 placeholder="Enter your password"
+                disabled={loading}
               />
               <button
                 type="button"
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 onClick={() => setShowPassword(!showPassword)}
+                disabled={loading}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
@@ -131,6 +136,7 @@ const Login = () => {
                 name="remember-me"
                 type="checkbox"
                 className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                disabled={loading}
               />
               <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
                 Remember me
@@ -143,7 +149,29 @@ const Login = () => {
           </div>
 
           <button type="submit" disabled={loading} className="btn btn-secondary w-full py-3">
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? (
+              <span className="flex items-center justify-center">
+                <svg className="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24">
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="none"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  />
+                </svg>
+                Signing in...
+              </span>
+            ) : (
+              'Sign in'
+            )}
           </button>
 
           <div className="text-center">
