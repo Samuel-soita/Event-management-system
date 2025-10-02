@@ -9,6 +9,7 @@ const Register = () => {
     email: '',
     password: '',
     confirmPassword: '',
+    role: 'user', // default role
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -46,16 +47,17 @@ const Register = () => {
         username: formData.username,
         email: formData.email,
         password: formData.password,
+        role: formData.role,
       });
 
       if (result.success) {
-        navigate('/dashboard'); // Auto-navigate after successful registration & login
+        navigate('/dashboard'); // redirect after successful registration
       } else {
         setError(result.error || 'Registration failed');
       }
     } catch (err) {
-      setError('An unexpected error occurred');
       console.error(err);
+      setError('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
@@ -169,6 +171,23 @@ const Register = () => {
                 {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
+          </div>
+
+          {/* Role */}
+          <div>
+            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+              Role
+            </label>
+            <select
+              id="role"
+              name="role"
+              value={formData.role}
+              onChange={handleChange}
+              className="form-control"
+            >
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
           </div>
 
           {/* Terms */}

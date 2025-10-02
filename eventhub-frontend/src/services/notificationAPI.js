@@ -9,20 +9,10 @@ export const notificationAPI = {
       queryParams.append('offset', params.offset ?? 0)
       queryParams.append('unread_only', params.unreadOnly ?? false)
 
-      const token = localStorage.getItem('token')
-
-      const response = await api.get(`/notifications?${queryParams}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        withCredentials: true,
-      })
-
+      const response = await api.get(`/notifications?${queryParams}`, { withCredentials: true })
       return response.data || { notifications: [], total: 0, unread_count: 0 }
     } catch (error) {
-      console.error('Error fetching notifications:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-      })
+      console.error('Error fetching notifications:', error)
       throw error
     }
   },
@@ -30,22 +20,10 @@ export const notificationAPI = {
   // Mark a notification as read
   markAsRead: async (notificationId) => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await api.put(
-        `/notifications/${notificationId}/read`,
-        {},
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          withCredentials: true,
-        }
-      )
+      const response = await api.put(`/notifications/${notificationId}/read`, {}, { withCredentials: true })
       return response.data
     } catch (error) {
-      console.error('Error marking notification as read:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-      })
+      console.error('Error marking notification as read:', error)
       throw error
     }
   },
@@ -53,22 +31,10 @@ export const notificationAPI = {
   // Mark all notifications as read
   markAllAsRead: async () => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await api.put(
-        '/notifications/read-all',
-        {},
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          withCredentials: true,
-        }
-      )
+      const response = await api.put('/notifications/read-all', {}, { withCredentials: true })
       return response.data
     } catch (error) {
-      console.error('Error marking all notifications as read:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-      })
+      console.error('Error marking all notifications as read:', error)
       throw error
     }
   },
@@ -76,18 +42,10 @@ export const notificationAPI = {
   // Delete a notification
   deleteNotification: async (notificationId) => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await api.delete(`/notifications/${notificationId}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        withCredentials: true,
-      })
+      const response = await api.delete(`/notifications/${notificationId}`, { withCredentials: true })
       return response.data
     } catch (error) {
-      console.error('Error deleting notification:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-      })
+      console.error('Error deleting notification:', error)
       throw error
     }
   },
@@ -95,18 +53,10 @@ export const notificationAPI = {
   // Get unread notifications count
   getUnreadCount: async () => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await api.get('/notifications?limit=1&unread_only=true', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        withCredentials: true,
-      })
+      const response = await api.get('/notifications?limit=1&unread_only=true', { withCredentials: true })
       return response.data?.unread_count ?? 0
     } catch (error) {
-      console.error('Error fetching unread count:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-      })
+      console.error('Error fetching unread count:', error)
       return 0
     }
   },

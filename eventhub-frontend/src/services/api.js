@@ -28,7 +28,7 @@ api.interceptors.request.use(
       headers: config.headers,
     })
 
-    return config
+    return config/*  */
   },
   (error) => {
     console.error('Request interceptor error:', error)
@@ -93,6 +93,15 @@ export const authAPI = {
       return response.data
     } catch (error) {
       console.error('Login API error:', error)
+      throw error
+    }
+  },
+  deleteAccount: async () => {
+    try {
+      const response = await api.delete('/auth/delete') // adjust endpoint if different
+      return response.data
+    } catch (error) {
+      console.error('Delete account error:', error)
       throw error
     }
   },

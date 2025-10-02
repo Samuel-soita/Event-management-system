@@ -18,8 +18,8 @@ def register():
             return jsonify({"success": False, "error": "Email already exists"}), 400
 
         user = User(
-            username=data["username"],
-            email=data["email"],
+            username=data["username"].strip(),
+            email=data["email"].strip(),
             role=data.get("role", "user")
         )
         user.set_password(data["password"])
@@ -34,6 +34,7 @@ def register():
 
         return jsonify({
             "success": True,
+            "message": "User registered successfully",
             "token": token,
             "user": {
                 "id": user.id,
@@ -47,6 +48,30 @@ def register():
         db.session.rollback()
         return jsonify({"success": False, "error": f"Server error: {str(e)}"}), 500
 
+
+# ---------------- DELETE ACCOUNT ---------------- #
+@auth_bp.route("/delete", methods=["DELETE"])
+@jwt_required()
+def delete_account():
+    try:
+        user_id = int(get_jwt_identity())
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({"success": False, "error": "User not found"}), 404
+
+        db.session.delete(user)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "message": "Account deleted successfully"
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": f"Server error: {str(e)}"}), 500
+
+
 # ---------------- LOGIN ---------------- #
 @auth_bp.route("/login", methods=["POST"])
 def login():
@@ -55,20 +80,31 @@ def login():
         if not data or "email" not in data or "password" not in data:
             return jsonify({"success": False, "error": "Email and password are required"}), 400
 
-        user = User.query.filter_by(email=data["email"]).first()
+        user = User.query.filter_by(email=data["email"].strip()).first()
         if user and user.check_password(data["password"]):
             token = create_access_token(
                 identity=str(user.id),
                 expires_delta=timedelta(hours=24),
                 additional_claims={"role": user.role}
             )
-            return jsonify({"success": True, "token": token, "role": user.role}), 200
+            return jsonify({
+                "success": True,
+                "message": "Login successful",
+                "token": token,
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "email": user.email,
+                    "role": user.role
+                }
+            }), 200
 
         return jsonify({"success": False, "error": "Invalid credentials"}), 401
 
     except Exception as e:
         db.session.rollback()
         return jsonify({"success": False, "error": f"Server error: {str(e)}"}), 500
+
 
 # ---------------- GET CURRENT USER ---------------- #
 @auth_bp.route("/me", methods=["GET"])
@@ -86,12 +122,14 @@ def get_current_user():
                 "id": user.id,
                 "username": user.username,
                 "email": user.email,
-                "role": user.role
+                "role": user.role,
+                "created_at": user.created_at.isoformat() if user.created_at else None
             }
         }), 200
 
     except Exception as e:
         return jsonify({"success": False, "error": f"Server error: {str(e)}"}), 500
+
 
 # ---------------- GET / UPDATE PROFILE ---------------- #
 @auth_bp.route("/profile", methods=["GET", "PUT"])
@@ -100,7 +138,6 @@ def user_profile():
     try:
         user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
-
         if not user:
             return jsonify({"success": False, "error": "User not found"}), 404
 
@@ -121,25 +158,23 @@ def user_profile():
             if not data:
                 return jsonify({"success": False, "error": "No data provided"}), 400
 
-            # Validate username
+            # Username validation
             if 'username' in data:
                 username = data['username'].strip()
                 if not username:
                     return jsonify({"success": False, "error": "Username is required"}), 400
-                if username != user.username:
-                    if User.query.filter_by(username=username).first():
-                        return jsonify({"success": False, "error": "Username already exists"}), 400
-                    user.username = username
+                if username != user.username and User.query.filter_by(username=username).first():
+                    return jsonify({"success": False, "error": "Username already exists"}), 400
+                user.username = username
 
-            # Validate email
+            # Email validation
             if 'email' in data:
                 email = data['email'].strip()
                 if not email:
                     return jsonify({"success": False, "error": "Email is required"}), 400
-                if email != user.email:
-                    if User.query.filter_by(email=email).first():
-                        return jsonify({"success": False, "error": "Email already exists"}), 400
-                    user.email = email
+                if email != user.email and User.query.filter_by(email=email).first():
+                    return jsonify({"success": False, "error": "Email already exists"}), 400
+                user.email = email
 
             db.session.commit()
 

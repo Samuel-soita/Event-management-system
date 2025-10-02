@@ -13,14 +13,19 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  // Load current user on mount
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (token) {
       authAPI.getCurrentUser()
-        .then((userData) => setUser(userData))
+        .then((data) => {
+          if (data?.user) setUser(data.user)
+        })
         .catch(() => localStorage.removeItem('token'))
         .finally(() => setLoading(false))
-    } else setLoading(false)
+    } else {
+      setLoading(false)
+    }
   }, [])
 
   const login = async (email, password) => {
@@ -30,18 +35,16 @@ export const AuthProvider = ({ children }) => {
 
       localStorage.setItem('token', response.token)
 
-      // Fetch user info immediately
       try {
         const userData = await authAPI.getCurrentUser()
-        setUser(userData)
+        setUser(userData.user)
         return { success: true }
       } catch {
-        // fallback minimal user info
         setUser({ email, role: response.role })
         return { success: true }
       }
     } catch (error) {
-      let msg = error?.response?.error || error?.response?.message || error.message || 'Login failed'
+      const msg = error?.response?.error || error?.response?.message || error.message || 'Login failed'
       return { success: false, error: msg }
     }
   }
@@ -54,13 +57,13 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', response.token)
       try {
         const newUserData = await authAPI.getCurrentUser()
-        setUser(newUserData)
+        setUser(newUserData.user)
       } catch {
         setUser({ email: userData.email, username: userData.username, role: response.role })
       }
       return { success: true }
     } catch (error) {
-      let msg = error?.response?.error || error?.response?.message || error.message || 'Registration failed'
+      const msg = error?.response?.error || error?.response?.message || error.message || 'Registration failed'
       return { success: false, error: msg }
     }
   }
@@ -73,15 +76,38 @@ export const AuthProvider = ({ children }) => {
   const updateProfile = async (profileData) => {
     try {
       const updatedUser = await authAPI.updateProfile(profileData)
-      setUser(updatedUser)
+      setUser(updatedUser.user)
       return { success: true }
     } catch (error) {
       return { success: false, error: error.message }
     }
   }
 
+  // Delete account silently, no prompt
+  const deleteAccount = async () => {
+    try {
+      const response = await authAPI.deleteAccount()
+      if (response.success) {
+        localStorage.removeItem('token')
+        setUser(null)
+        return { success: true }
+      }
+      return { success: false, error: response.error || 'Failed to delete account' }
+    } catch (error) {
+      return { success: false, error: error.message || 'Failed to delete account' }
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updateProfile, loading }}>
+    <AuthContext.Provider value={{
+      user,
+      login,
+      register,
+      logout,
+      updateProfile,
+      deleteAccount, // ✅ added
+      loading
+    }}>
       {children}
     </AuthContext.Provider>
   )
