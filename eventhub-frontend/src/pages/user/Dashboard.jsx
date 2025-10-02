@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useFeedback } from '../../contexts/FeedbackContext'
 import { useNotifications } from '../../contexts/NotificationContext'
+import RsvpStats from '../../components/tickets/RsvpStats'
+
 
 import {
   Calendar,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import RsvpStats from '../../components/tickets/RsvpStats'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import {
@@ -21,6 +22,10 @@ import {
   AlertCircle,
   DollarSign,
   Clock,
+  ThumbsUp,
+  ThumbsDown,
+  HelpCircle,
+  UserCheck,
 } from 'lucide-react'
 
 const MyEvents = () => {
@@ -30,6 +35,7 @@ const MyEvents = () => {
   const [downloading, setDownloading] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [updatingRsvp, setUpdatingRsvp] = useState(null)
 
   const { user } = useAuth()
   const [myTickets, setMyTickets] = useState([])
@@ -47,9 +53,23 @@ const MyEvents = () => {
 
       try {
         const token = localStorage.getItem('token')
-        console.log('🔐 Fetching tickets with token:', !!token)
-        console.log('👤 Current user:', user)
+        console.log('🔐 Fetching tickets for user:', user.id)
 
+        // First, call the debug endpoint to see what's in the database
+        const debugResponse = await fetch('/api/tickets/debug_tickets', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (debugResponse.ok) {
+          const debugData = await debugResponse.json()
+          console.log('🐛 DEBUG DATA:', debugData)
+        }
+
+        // Then try the regular endpoint
         const response = await fetch('/api/tickets/my_tickets', {
           method: 'GET',
           headers: {
@@ -71,7 +91,6 @@ const MyEvents = () => {
         if (data.success && data.tickets) {
           setMyTickets(data.tickets)
         } else if (Array.isArray(data)) {
-          // Fallback for direct array response
           setMyTickets(data)
         } else {
           throw new Error('Invalid response format from server')
@@ -86,6 +105,42 @@ const MyEvents = () => {
 
     fetchMyTickets()
   }, [user])
+
+  // Update RSVP status
+  const updateRsvpStatus = async (ticketId, newStatus) => {
+    setUpdatingRsvp(ticketId)
+
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`/api/tickets/${ticketId}/rsvp`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rsvp_status: newStatus }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        // Update local state
+        setMyTickets((prev) =>
+          prev.map((ticket) =>
+            ticket.id === ticketId ? { ...ticket, rsvp_status: newStatus } : ticket,
+          ),
+        )
+        console.log(`✅ RSVP updated to: ${newStatus}`)
+      } else {
+        throw new Error(data.message || 'Failed to update RSVP')
+      }
+    } catch (err) {
+      console.error('❌ Error updating RSVP:', err)
+      alert('Failed to update RSVP status. Please try again.')
+    } finally {
+      setUpdatingRsvp(null)
+    }
+  }
 
   // Separate tickets into upcoming and past events
   const organizeTickets = (tickets) => {
@@ -199,8 +254,7 @@ LOCATION: ${ticket.event_location || 'TBD'}
 
 TICKET ID: ${ticket.id}
 PRICE: $${ticket.price || 'Free'}
-
-PAYMENT STATUS: ${ticket.status?.toUpperCase() || 'CONFIRMED'}
+RSVP STATUS: ${ticket.rsvp_status?.toUpperCase() || 'REGISTERED'}
 
 ═══════════════════════════════════════
 INSTRUCTIONS:
@@ -270,6 +324,36 @@ We look forward to seeing you at the event!
   }
 
   const getStatusIcon = () => <CheckCircle className="h-4 w-4" />
+
+  const getRsvpColor = (rsvpStatus) => {
+    const colors = {
+      confirmed: 'text-green-600 bg-green-50 border-green-200',
+      declined: 'text-red-600 bg-red-50 border-red-200',
+      maybe: 'text-yellow-600 bg-yellow-50 border-yellow-200',
+      registered: 'text-blue-600 bg-blue-50 border-blue-200',
+    }
+    return colors[rsvpStatus] || 'text-gray-600 bg-gray-50 border-gray-200'
+  }
+
+  const getRsvpIcon = (rsvpStatus) => {
+    const icons = {
+      confirmed: <ThumbsUp className="h-4 w-4" />,
+      declined: <ThumbsDown className="h-4 w-4" />,
+      maybe: <HelpCircle className="h-4 w-4" />,
+      registered: <UserCheck className="h-4 w-4" />,
+    }
+    return icons[rsvpStatus] || <UserCheck className="h-4 w-4" />
+  }
+
+  const getRsvpText = (rsvpStatus) => {
+    const texts = {
+      confirmed: 'Confirmed',
+      declined: 'Declined',
+      maybe: 'Maybe',
+      registered: 'Registered',
+    }
+    return texts[rsvpStatus] || 'Registered'
+  }
 
   const getTypeColor = (category) => {
     const colors = {
@@ -488,6 +572,16 @@ We look forward to seeing you at the event!
                   </div>
 
                   <div className="text-right ml-4">
+                    {/* RSVP Status Badge */}
+                    <div
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${getRsvpColor(
+                        ticket.rsvp_status,
+                      )} mb-2`}
+                    >
+                      {getRsvpIcon(ticket.rsvp_status)}
+                      <span>{getRsvpText(ticket.rsvp_status)}</span>
+                    </div>
+
                     <div
                       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
                         ticket,
@@ -503,8 +597,71 @@ We look forward to seeing you at the event!
                   </div>
                 </div>
 
+                {/* RSVP Actions - Only show for upcoming events */}
+                {activeTab === 'upcoming' && (
+                  <div className="mb-4 p-4 bg-gray-50 rounded-lg">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Update Your RSVP:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => updateRsvpStatus(ticket.id, 'confirmed')}
+                        disabled={updatingRsvp === ticket.id || ticket.rsvp_status === 'confirmed'}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          ticket.rsvp_status === 'confirmed'
+                            ? 'bg-green-100 text-green-700 border border-green-200'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-green-50 hover:text-green-700 hover:border-green-200'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {updatingRsvp === ticket.id && ticket.rsvp_status !== 'confirmed' ? (
+                          <Loader className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ThumbsUp className="h-4 w-4" />
+                        )}
+                        Confirm Attendance
+                      </button>
+
+                      <button
+                        onClick={() => updateRsvpStatus(ticket.id, 'maybe')}
+                        disabled={updatingRsvp === ticket.id || ticket.rsvp_status === 'maybe'}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          ticket.rsvp_status === 'maybe'
+                            ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-yellow-50 hover:text-yellow-700 hover:border-yellow-200'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {updatingRsvp === ticket.id && ticket.rsvp_status !== 'maybe' ? (
+                          <Loader className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <HelpCircle className="h-4 w-4" />
+                        )}
+                        Maybe
+                      </button>
+
+                      <button
+                        onClick={() => updateRsvpStatus(ticket.id, 'declined')}
+                        disabled={updatingRsvp === ticket.id || ticket.rsvp_status === 'declined'}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          ticket.rsvp_status === 'declined'
+                            ? 'bg-red-100 text-red-700 border border-red-200'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {updatingRsvp === ticket.id && ticket.rsvp_status !== 'declined' ? (
+                          <Loader className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ThumbsDown className="h-4 w-4" />
+                        )}
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
+                    <div className="flex items-center">
+                      <Users className="h-4 w-4 mr-1" />
+                      <span>Organizer: {ticket.organizer_name}</span>
+                    </div>
                     <div className="flex items-center">
                       <Ticket className="h-4 w-4 mr-1" />
                       <span>Ticket ID: {ticket.id}</span>

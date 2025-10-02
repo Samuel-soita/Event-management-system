@@ -89,14 +89,17 @@ class Event(db.Model):
 
 
 # -------------------- TICKET MODEL -------------------- #
+# -------------------- TICKET MODEL (Updated) -------------------- #
 class Ticket(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(db.Integer, db.ForeignKey("event.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     price = db.Column(db.Float, nullable=False)
     status = db.Column(db.String(20), default="pending")
+    rsvp_status = db.Column(db.String(20), default="registered")  # registered, confirmed, declined
     qr_data = db.Column(db.String(200), unique=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     payment = db.relationship("Payment", back_populates="ticket", uselist=False)
     user = db.relationship("User", back_populates="tickets")
@@ -109,15 +112,17 @@ class Ticket(db.Model):
             "user_id": self.user_id,
             "price": self.price,
             "status": self.status,
+            "rsvp_status": self.rsvp_status,
             "qr_data": self.qr_data,
             "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
             "event": {
                 "title": self.event.title,
                 "start_time": self.event.start_time.isoformat(),
-                "location": self.event.location
+                "location": self.event.location,
+                "category": self.event.category
             } if self.event else None
         }
-
 
 # -------------------- PAYMENT MODEL -------------------- #
 class Payment(db.Model):

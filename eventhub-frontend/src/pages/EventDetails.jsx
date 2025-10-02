@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useEvents } from '../contexts/EventContext'
+import RsvpStats from '../components/tickets/RsvpStats'
+
 import {
   ArrowLeft,
   Calendar,
@@ -618,6 +620,7 @@ const completeRegistration = async (transactionCode) => {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {isOrganizer && <RsvpStats eventId={event.id} />}
             {/* Registration Form Modal */}
             {showRegistrationForm && (
               <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 animate-fade-in-up">
