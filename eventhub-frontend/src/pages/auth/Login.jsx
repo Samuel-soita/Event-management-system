@@ -20,7 +20,7 @@ const Login = () => {
 
   // Auto-redirect if user is already logged in
   useEffect(() => {
-    console.log('Login useEffect: user state changed:', user)
+    console.log('Login useEffect: user state changed:','loading:', loading)
     if (user) {
       console.log('Login useEffect: User exists, redirecting to:', from)
       navigate(from, { replace: true })

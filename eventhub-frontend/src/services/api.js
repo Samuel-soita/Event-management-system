@@ -26,7 +26,7 @@ api.interceptors.request.use(
       headers: config.headers,
     })
 
-    return config
+    return config/*  */
   },
   (error) => {
     console.error('Request interceptor error:', error)
@@ -92,6 +92,15 @@ export const authAPI = {
       throw error
     }
   },
+  deleteAccount: async () => {
+    try {
+      const response = await api.delete('/auth/delete') // adjust endpoint if different
+      return response.data
+    } catch (error) {
+      console.error('Delete account error:', error)
+      throw error
+    }
+  },
 
   register: async (userData) => {
     try {
@@ -143,10 +152,8 @@ export const authAPI = {
         },
       })
 
-      // ✅ FIX: Backend returns { success: true, user: {...} }
-      // Return just the user object, not the wrapper
-      console.log('getCurrentUser response:', response.data)
-      return response.data.user || response.data
+      console.log('🔍 getCurrentUser raw response.data:', response.data)
+      return response.data
     } catch (error) {
       console.error('Get current user error:', error)
       throw error
