@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../contexts/EventContext'
-import { Search, Filter, Calendar, MapPin, Users, Loader, X, Clock, Heart } from 'lucide-react'
+import { Search, Filter, Calendar, MapPin, Users, Loader, X, Clock, Heart, ArrowRight } from 'lucide-react'
 
 const Events = () => {
   const { filteredEvents, loading, fetchEvents, searchEvents, filterEvents } = useEvents()
