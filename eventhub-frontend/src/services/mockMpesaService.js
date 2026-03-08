@@ -1,5 +1,5 @@
 export const mockMpesaService = {
-  async initiateSTKPush(phoneNumber, amount, eventTitle) {
+  async initiateSTKPush(phoneNumber, amount) {
     // Simulate API call delay
     await new Promise((resolve) => setTimeout(resolve, 1500))
 

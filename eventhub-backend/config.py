@@ -8,9 +8,9 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or "super-secret-key"
 
     # ---------------- Database ----------------
-    # Use PostgreSQL on Render
+    # Use SQLite for local development, PostgreSQL on Render
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or \
-        "postgresql+psycopg://eventpostgres_user:dEGw5ux1r3XKvBujf8FhDYNS01Y5bMrt@dpg-d3b26ujipnbc73fh42cg-a.oregon-postgres.render.com/eventpostgres"
+        f"sqlite:///{os.path.join(basedir, 'events.db')}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ---------------- JWT ----------------

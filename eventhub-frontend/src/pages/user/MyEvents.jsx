@@ -33,12 +33,7 @@ const MyEvents = () => {
   const [error, setError] = useState('')
 
   const { user } = useAuth()
-  const {
-    getMyAttendingEvents,
-    getUpcomingEvents,
-    getPastEvents,
-    loading: eventsLoading,
-  } = useEvents()
+  const { getMyAttendingEvents } = useEvents()
 
   const [myEvents, setMyEvents] = useState({
     upcoming: [],
@@ -106,18 +101,18 @@ const MyEvents = () => {
         navigator.clipboard.writeText(eventUrl)
         alert('Event link copied to clipboard!')
         break
-      case 'email':
+      case 'email': {
         const subject = `I'm attending: ${event.title}`
-        const body = `${text}\n\nEvent Details:\n- Date: ${new Date(
+        const bodyContent = `${text}\n\nEvent Details:\n- Date: ${new Date(
           event.start_time,
-        ).toLocaleDateString()}\n- Time: ${formatTime(event.start_time)}\n- Location: ${
-          event.location
-        }\n\nGet your tickets: ${eventUrl}`
+        ).toLocaleDateString()}\n- Time: ${formatTime(event.start_time)}\n- Location: ${event.location
+          }\n\nGet your tickets: ${eventUrl}`
         window.open(
-          `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+          `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyContent)}`,
           '_blank',
         )
         break
+      }
       default:
         break
     }
@@ -149,15 +144,14 @@ ORGANIZER: ${event.organizer?.name || 'Event Organizer'}
 TICKET ID: ${event.ticket?.id || `EVT-${event.id}-${user.id}`}
 PRICE: $${event.price || 'Free'}
 
-${
-  event.ticket?.payment_method
-    ? `
+${event.ticket?.payment_method
+        ? `
 PAYMENT METHOD: ${event.ticket.payment_method.toUpperCase()}
 TRANSACTION CODE: ${event.ticket.transaction_code || 'N/A'}
 PAYMENT STATUS: ${event.ticket.payment_status?.toUpperCase() || 'PAID'}
 `
-    : 'PAYMENT: Free Event'
-}
+        : 'PAYMENT: Free Event'
+      }
 
 ═══════════════════════════════════════
 INSTRUCTIONS:
@@ -209,16 +203,6 @@ We look forward to seeing you at the event!
     }
   }
 
-  const getStatusIcon = (event) => {
-    const now = new Date()
-    const eventDate = new Date(event.start_time)
-
-    if (eventDate > now) {
-      return <CheckCircle className="h-4 w-4" />
-    } else {
-      return <CheckCircle className="h-4 w-4" />
-    }
-  }
 
   const getTypeColor = (type) => {
     const colors = {
@@ -270,10 +254,10 @@ We look forward to seeing you at the event!
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <Loader className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-gray-600">Loading your events...</p>
+      <div className="min-h-screen flex items-center justify-center bg-slate-950">
+        <div className="flex flex-col items-center space-y-8 animate-pulse text-center">
+          <Loader className="h-12 w-12 animate-spin text-primary" />
+          <p className="text-slate-500 font-black uppercase tracking-[0.5em] text-[10px] italic">Loading your events...</p>
         </div>
       </div>
     )
@@ -281,13 +265,15 @@ We look forward to seeing you at the event!
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Events</h3>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <button onClick={() => window.location.reload()} className="btn btn-primary">
-            Try Again
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 p-6">
+        <div className="max-w-md w-full text-center space-y-10 p-12 bg-white/[0.03] backdrop-blur-3xl rounded-[4rem] shadow-3xl border border-white/10 animate-fade-in-up">
+          <AlertCircle className="h-16 w-16 text-rose-500 mx-auto" />
+          <div>
+            <h3 className="text-3xl font-black text-white tracking-tighter uppercase italic">Connection Error</h3>
+            <p className="text-slate-500 mt-4 text-[10px] font-black uppercase tracking-widest">{error}</p>
+          </div>
+          <button onClick={() => window.location.reload()} className="w-full py-6 bg-white text-secondary font-black rounded-2xl hover:bg-primary hover:text-white transition-all active:scale-95 uppercase tracking-[0.4em] text-xs">
+            Retry
           </button>
         </div>
       </div>
@@ -295,74 +281,79 @@ We look forward to seeing you at the event!
   }
 
   return (
-    <div className="min-h-screen py-8 bg-gray-50">
-      <div className="container mx-auto px-4">
-        <div className="mb-8 animate-fade-in-up">
-          <h1 className="text-3xl font-bold text-secondary mb-2">My Events & Tickets</h1>
-          <p className="text-gray-600">
-            Manage your event registrations, download tickets, and share with friends
-          </p>
+    <div className="min-h-screen bg-slate-950 py-12 relative overflow-hidden">
+      {/* Background Orbs */}
+      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/10 rounded-full blur-[160px] opacity-40 animate-pulse pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[800px] h-[800px] bg-accent/5 rounded-full blur-[160px] opacity-30 animate-pulse [animation-delay:2s] pointer-events-none" />
+
+      <div className="container mx-auto px-4 relative z-10 max-w-7xl">
+        <div className="mb-20 animate-fade-in-up">
+          <div className="flex items-center space-x-6 mb-4">
+            <div className="h-[2px] w-16 bg-gradient-to-r from-primary to-transparent rounded-full" />
+            <span className="text-primary font-black uppercase tracking-[0.5em] text-[10px] italic">Your Event Collection</span>
+          </div>
+          <h1 className="text-5xl md:text-7xl font-black text-white tracking-tighter uppercase italic leading-none">My <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-white">Tickets</span></h1>
+          <p className="text-slate-600 mt-6 font-black uppercase tracking-[0.3em] text-[10px]">Status: <span className="text-emerald-500">Connected</span></p>
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-1 bg-gray-100 rounded-lg p-1 mb-6 animate-fade-in-up">
+        <div className="flex bg-white/[0.03] backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-3 mb-12 animate-fade-in-up">
           {['upcoming', 'past'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                activeTab === tab
-                  ? 'bg-white text-secondary shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className={`flex-1 py-5 px-8 rounded-[1.8rem] text-[10px] font-black uppercase tracking-[0.3em] italic transition-all duration-500 ${activeTab === tab
+                ? 'bg-primary text-white shadow-2xl scale-[1.02]'
+                : 'text-slate-500 hover:text-white hover:bg-white/5'
+                }`}
             >
               {tab === 'upcoming'
-                ? `📅 Upcoming Events (${myEvents.upcoming.length})`
-                : `📋 Past Events (${myEvents.past.length})`}
+                ? `Upcoming Events (${myEvents.upcoming.length})`
+                : `Past Events (${myEvents.past.length})`}
             </button>
           ))}
         </div>
 
         {/* Search Bar */}
-        <div className="mb-6 animate-fade-in-up">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <div className="mb-16 animate-fade-in-up">
+          <div className="relative group max-w-2xl">
+            <Search className="absolute left-8 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-700 group-focus-within:text-primary transition-colors" />
             <input
               type="text"
-              placeholder="Search events by title, location, or ticket ID..."
+              placeholder="SEARCH EVENTS..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="form-control pl-10 pr-4"
+              className="w-full bg-white/[0.02] border border-white/10 rounded-[2.5rem] py-7 pl-20 pr-16 text-white placeholder-slate-800 font-black text-[10px] uppercase tracking-[0.3em] focus:ring-4 focus:ring-primary/20 outline-none transition-all"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-8 top-1/2 transform -translate-y-1/2 text-slate-700 hover:text-white transition-colors"
               >
-                <X className="h-4 w-4" />
+                <X className="h-6 w-6" />
               </button>
             )}
           </div>
         </div>
 
         {/* Events List */}
-        <div className="space-y-4 animate-fade-in-up">
+        <div className="space-y-6 animate-fade-in-up">
           {filteredEvents.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg shadow-sm">
-              <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Ticket className="h-8 w-8 text-gray-400" />
+            <div className="text-center py-24 bg-white/5 backdrop-blur-3xl border border-white/10 rounded-[3rem] shadow-2xl">
+              <div className="w-24 h-24 bg-primary/20 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 animate-pulse">
+                <Ticket className="h-10 w-10 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-600 mb-2">
-                No {activeTab} events found
+              <h3 className="text-2xl font-black text-white mb-3">
+                No events found in <span className="text-primary italic">{activeTab}</span>
               </h3>
-              <p className="text-gray-500 mb-4">
+              <p className="text-slate-500 font-medium max-w-md mx-auto mb-8">
                 {searchTerm
-                  ? 'Try adjusting your search terms'
-                  : `You haven't registered for any ${activeTab} events yet`}
+                  ? 'No events match your search criteria.'
+                  : `You don't have any ${activeTab} events at this time.`}
               </p>
               {!searchTerm && activeTab === 'upcoming' && (
-                <Link to="/events" className="btn btn-primary">
-                  Browse Upcoming Events
+                <Link to="/events" className="px-10 py-4 bg-white text-secondary font-black rounded-2xl hover:bg-primary hover:text-white transition-all shadow-xl active:scale-95">
+                  Browse Events
                 </Link>
               )}
             </div>
@@ -370,157 +361,120 @@ We look forward to seeing you at the event!
             filteredEvents.map((event, index) => (
               <div
                 key={event.id}
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-all duration-300"
+                className="bg-white/[0.03] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-10 md:p-12 shadow-3xl hover:bg-white/[0.06] hover:border-white/20 transition-all duration-700 group/card overflow-hidden relative"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-start space-x-4 flex-1">
+                {/* Decorative Pattern */}
+                <div className="absolute -right-20 -top-20 w-80 h-80 bg-primary/5 rounded-full blur-[100px] group-hover/card:bg-primary/15 transition-colors pointer-events-none" />
+
+                <div className="flex flex-col lg:flex-row items-start justify-between gap-12 relative z-10">
+                  <div className="flex flex-col md:flex-row items-start space-y-8 md:space-y-0 md:space-x-10 flex-1">
                     <div
-                      className={`w-16 h-16 ${getTypeColor(
+                      className={`w-32 h-32 ${getTypeColor(
                         event.category,
-                      )} rounded-xl flex items-center justify-center text-white text-2xl`}
+                      )} rounded-[2.5rem] flex items-center justify-center text-white text-5xl shadow-3xl transform transition-transform duration-700 group-hover/card:rotate-12 group-hover/card:scale-110`}
                     >
                       {getTypeIcon(event.category)}
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">{event.title}</h3>
-                      <p className="text-gray-600 mb-3">{event.description}</p>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                        <div className="flex items-center text-gray-600">
-                          <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
-                          <span>
-                            {formatDate(event.start_time)} • {formatTime(event.start_time)}
-                            {event.end_time && ` to ${formatTime(event.end_time)}`}
-                          </span>
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
-                          <span>{event.location || 'TBD'}</span>
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <DollarSign className="h-4 w-4 mr-2 flex-shrink-0" />
-                          <span>Price: ${event.price || 'Free'}</span>
-                        </div>
-                        <div className="flex items-center text-gray-600">
-                          <Users className="h-4 w-4 mr-2 flex-shrink-0" />
-                          <span>Attendees: {event.attendees?.length || 0}</span>
-                        </div>
+                      <div className="flex flex-wrap items-center gap-4 mb-6">
+                        <span className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] shadow-lg border border-white/5 ${getStatusColor(event)}`}>
+                          {getStatusText(event)}
+                        </span>
+                        <div className="h-[1px] w-6 bg-slate-800" />
+                        <span className="text-slate-500 font-black text-[10px] uppercase tracking-[0.3em] italic">Category: {event.category}</span>
                       </div>
+                      <h3 className="text-4xl font-black text-white mb-6 group-hover/card:text-primary transition-colors tracking-tighter uppercase italic">{event.title}</h3>
+                      <p className="text-slate-500 font-medium mb-10 leading-relaxed line-clamp-2 text-sm italic">About: {event.description}</p>
 
-                      {/* Payment Status */}
-                      {event.ticket?.payment_method && (
-                        <div className="flex items-center mt-3 text-green-600 text-sm">
-                          <Smartphone className="h-4 w-4 mr-1" />
-                          <span>Paid via {event.ticket.payment_method.toUpperCase()}</span>
-                          <span className="mx-2">•</span>
-                          <span>Ref: {event.ticket.transaction_code}</span>
-                        </div>
-                      )}
-                      {(!event.price || event.price === 0) && (
-                        <div className="flex items-center mt-3 text-blue-600 text-sm">
-                          <CheckCircle className="h-4 w-4 mr-1" />
-                          <span>Free Event - Registration Confirmed</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="text-right ml-4">
-                    <div
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                        event,
-                      )} mb-2`}
-                    >
-                      {getStatusIcon(event)}
-                      <span>{getStatusText(event)}</span>
-                    </div>
-                    <p className="text-2xl font-bold text-primary">${event.price || 'Free'}</p>
-                    <p className="text-sm text-gray-500 mt-1">
-                      Registered: {formatDate(event.registration_date)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                  <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <div className="flex items-center">
-                      <Users className="h-4 w-4 mr-1" />
-                      <span>Organizer: {event.organizer?.name || 'Event Organizer'}</span>
-                    </div>
-                    {event.ticket?.id && (
-                      <div className="flex items-center">
-                        <Ticket className="h-4 w-4 mr-1" />
-                        <span>Ticket ID: {event.ticket.id}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center space-x-2 relative">
-                    <Link
-                      to={`/events/${event.id}`}
-                      className="btn btn-outline border-gray-300 text-gray-700 text-sm py-2 px-4 flex items-center gap-2"
-                    >
-                      <Eye className="h-4 w-4" />
-                      View Event
-                    </Link>
-
-                    <button
-                      onClick={() => handleDownloadTicket(event)}
-                      disabled={downloading === event.id}
-                      className="btn btn-outline border-gray-300 text-gray-700 text-sm py-2 px-4 flex items-center gap-2 disabled:opacity-50"
-                    >
-                      {downloading === event.id ? (
-                        <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Download className="h-4 w-4" />
-                      )}
-                      {downloading === event.id ? 'Downloading...' : 'Ticket'}
-                    </button>
-
-                    <div className="relative">
-                      <button
-                        onClick={() => setShareMenu({ open: !shareMenu.open, eventId: event.id })}
-                        className="btn btn-outline border-gray-300 text-gray-700 text-sm py-2 px-4 flex items-center gap-2"
-                      >
-                        <Share2 className="h-4 w-4" />
-                        Share
-                      </button>
-
-                      {shareMenu.open && shareMenu.eventId === event.id && (
-                        <div className="absolute top-full right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-48 animate-fade-in-up">
-                          <div className="p-2 space-y-1">
-                            <button
-                              onClick={() => handleShare('facebook', event)}
-                              className="w-full flex items-center gap-3 p-3 hover:bg-blue-50 rounded-lg text-blue-600 text-sm"
-                            >
-                              <Facebook className="h-4 w-4" />
-                              Share on Facebook
-                            </button>
-                            <button
-                              onClick={() => handleShare('twitter', event)}
-                              className="w-full flex items-center gap-3 p-3 hover:bg-blue-50 rounded-lg text-blue-400 text-sm"
-                            >
-                              <Twitter className="h-4 w-4" />
-                              Share on Twitter
-                            </button>
-                            <button
-                              onClick={() => handleShare('copy', event)}
-                              className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg text-gray-600 text-sm"
-                            >
-                              <Link2 className="h-4 w-4" />
-                              Copy Event Link
-                            </button>
-                            <button
-                              onClick={() => handleShare('email', event)}
-                              className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg text-gray-600 text-sm"
-                            >
-                              <Mail className="h-4 w-4" />
-                              Share via Email
-                            </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                        <div className="flex items-center text-slate-400">
+                          <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mr-5 text-primary border border-white/10 group-hover/card:bg-primary/20 transition-all">
+                            <Calendar className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-[9px] font-black text-slate-600 uppercase tracking-[0.3em] mb-1 italic">Date & Time</p>
+                            <p className="font-black text-white text-[11px] uppercase tracking-widest">{formatDate(event.start_time)}</p>
                           </div>
                         </div>
-                      )}
+                        <div className="flex items-center text-slate-400">
+                          <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mr-5 text-primary border border-white/10 group-hover/card:bg-primary/20 transition-all">
+                            <MapPin className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-[9px] font-black text-slate-600 uppercase tracking-[0.3em] mb-1 italic">Location</p>
+                            <p className="font-black text-white text-[11px] uppercase tracking-widest leading-none">{event.location || 'Online / TBA'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center lg:items-end justify-between self-stretch w-full lg:w-auto mt-8 lg:mt-0">
+                    <div className="text-center lg:text-right mb-10 lg:mb-0">
+                      <div className="flex items-center lg:justify-end space-x-3 mb-2">
+                        <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                        <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.4em] italic leading-none">Confirmed</p>
+                      </div>
+                      <p className="text-6xl font-black text-white group-hover/card:scale-105 transition-transform duration-700 tracking-tighter italic">
+                        {event.price && event.price > 0 ? `KES ${event.price}` : 'FREE'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center lg:justify-end gap-4 w-full lg:w-auto mt-auto">
+                      <Link
+                        to={`/events/${event.id}`}
+                        className="flex-1 lg:flex-none w-full sm:w-auto px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-slate-400 font-black text-[10px] uppercase tracking-[0.4em] hover:bg-white/10 hover:text-white transition-all flex items-center justify-center space-x-4"
+                      >
+                        <Eye className="h-5 w-5" />
+                        <span>View Details</span>
+                      </Link>
+
+                      <button
+                        onClick={() => handleDownloadTicket(event)}
+                        disabled={downloading === event.id}
+                        className="flex-1 lg:flex-none w-full sm:w-auto px-8 py-5 bg-primary text-white font-black text-[10px] uppercase tracking-[0.4em] rounded-2xl hover:bg-primary-hover transition-all flex items-center justify-center space-x-4 disabled:opacity-20 shadow-3xl group/btn"
+                      >
+                        {downloading === event.id ? (
+                          <div className="h-5 w-5 border-4 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Download className="h-5 w-5 group-hover/btn:scale-125 transition-transform" />
+                        )}
+                        <span>{downloading === event.id ? 'Downloading...' : 'Download Ticket'}</span>
+                      </button>
+
+                      <div className="relative flex-1 lg:flex-none w-full sm:w-auto">
+                        <button
+                          onClick={() => setShareMenu({ open: !shareMenu.open, eventId: event.id })}
+                          className={`w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-slate-500 font-black text-[10px] uppercase tracking-[0.4em] hover:bg-white/10 hover:text-white transition-all flex items-center justify-center space-x-4 shadow-xl ${shareMenu.open && shareMenu.eventId === event.id ? 'ring-4 ring-primary/20 border-primary' : ''}`}
+                        >
+                          <Share2 className="h-5 w-5" />
+                          <span>Share Event</span>
+                        </button>
+
+                        {shareMenu.open && shareMenu.eventId === event.id && (
+                          <div className="absolute bottom-full mb-6 right-0 bg-slate-900 border border-white/10 rounded-[2.5rem] shadow-3xl z-30 w-72 p-6 animate-bounce-in overflow-hidden">
+                            <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
+                            <div className="relative z-10 space-y-2">
+                              {[
+                                { platform: 'facebook', icon: Facebook, label: 'Facebook', color: 'hover:bg-blue-600 text-blue-500' },
+                                { platform: 'twitter', icon: Twitter, label: 'X (Twitter)', color: 'hover:bg-sky-500 text-sky-400' },
+                                { platform: 'copy', icon: Link2, label: 'Copy Link', color: 'hover:bg-primary text-white' },
+                                { platform: 'email', icon: Mail, label: 'Email', color: 'hover:bg-rose-500 text-rose-400' }
+                              ].map((opt) => (
+                                <button
+                                  key={opt.platform}
+                                  onClick={() => handleShare(opt.platform, event)}
+                                  className={`w-full flex items-center space-x-4 p-5 rounded-2xl text-left text-[10px] font-black uppercase tracking-[0.3em] transition-all bg-white/[0.02] border border-white/5 ${opt.color} hover:text-white hover:shadow-2xl`}
+                                >
+                                  <opt.icon className="h-5 w-5" />
+                                  <span>{opt.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

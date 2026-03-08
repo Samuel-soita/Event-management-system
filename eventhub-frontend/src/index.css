@@ -4,28 +4,43 @@
 
 @layer base {
   :root {
-    --primary: #4361ee;
-    --secondary: #3a0ca3;
-    --accent: #7209b7;
-    --light: #f8f9fa;
-    --dark: #212529;
-    --success: #4cc9f0;
-    --warning: #f72585;
-    --gray: #6c757d;
-    --light-gray: #e9ecef;
+    /* Premium Color Palette - HSL based */
+    --primary-h: 227;
+    --primary-s: 85%;
+    --primary-l: 60%;
+    
+    --primary: hsl(var(--primary-h), var(--primary-s), var(--primary-l));
+    --primary-hover: hsl(var(--primary-h), var(--primary-s), calc(var(--primary-l) - 5%));
+    --secondary: #0f172a;
+    --accent: #f43f5e;
+    --background: #f8fafc;
+    --foreground: #020617;
+    --muted: #64748b;
+    --muted-foreground: #94a3b8;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --border: #e2e8f0;
+    
+    /* Transitions */
+    --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-fast: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f5f7ff;
-    color: var(--dark);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--background);
+    color: var(--foreground);
     line-height: 1.6;
+    overflow-x: hidden;
   }
 }
 

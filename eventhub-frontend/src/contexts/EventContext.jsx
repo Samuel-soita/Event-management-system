@@ -1,4 +1,5 @@
-import React, { createContext, useState, useContext } from 'react'
+/* eslint-disable react-refresh/only-export-components */
+import React, { createContext, useState, useContext, useCallback } from 'react'
 import { eventAPI, authAPI, paymentAPI } from '../services/api'
 
 const EventContext = createContext()
@@ -17,7 +18,7 @@ export const EventProvider = ({ children }) => {
   const [currentEvent, setCurrentEvent] = useState(null)
 
   // ---------------- Core CRUD Operations ---------------- //
-  const fetchEvents = async (filters = {}) => {
+  const fetchEvents = useCallback(async (filters = {}) => {
     setLoading(true)
     try {
       const eventsData = await eventAPI.getEvents(filters)
@@ -30,7 +31,7 @@ export const EventProvider = ({ children }) => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   const getEventById = async (id) => {
     const localEvent = events.find((event) => event.id === parseInt(id))
@@ -123,7 +124,7 @@ export const EventProvider = ({ children }) => {
   }
 
   // ---------------- Search & Filter ---------------- //
-  const searchEvents = (searchTerm) => {
+  const searchEvents = useCallback((searchTerm) => {
     if (!searchTerm.trim()) return setFilteredEvents(events)
     const filtered = events.filter(
       (event) =>
@@ -134,9 +135,9 @@ export const EventProvider = ({ children }) => {
         event.location?.toLowerCase().includes(searchTerm.toLowerCase()),
     )
     setFilteredEvents(filtered)
-  }
+  }, [events])
 
-  const filterEvents = (filters) => {
+  const filterEvents = useCallback((filters) => {
     let filtered = events
     if (filters.category && filters.category !== 'all')
       filtered = filtered.filter((event) => event.category === filters.category)
@@ -150,7 +151,7 @@ export const EventProvider = ({ children }) => {
     if (filters.isFeatured !== undefined)
       filtered = filtered.filter((event) => event.is_featured === filters.isFeatured)
     setFilteredEvents(filtered)
-  }
+  }, [events])
 
   const clearFilters = () => setFilteredEvents(events)
 
@@ -198,9 +199,9 @@ export const EventProvider = ({ children }) => {
           prev.map((event) =>
             event.id === parseInt(eventId)
               ? {
-                  ...event,
-                  attendees: [...(event.attendees || []), currentUser.id],
-                }
+                ...event,
+                attendees: [...(event.attendees || []), currentUser.id],
+              }
               : event,
           ),
         )
@@ -261,11 +262,11 @@ export const EventProvider = ({ children }) => {
         prev.map((event) =>
           event.id === parseInt(eventId)
             ? {
-                ...event,
-                attendees: event.attendees?.filter((id) => id !== parseInt(currentUser.id)) || [],
-                ticket: null,
-                payment: null,
-              }
+              ...event,
+              attendees: event.attendees?.filter((id) => id !== parseInt(currentUser.id)) || [],
+              ticket: null,
+              payment: null,
+            }
             : event,
         ),
       )

@@ -37,30 +37,33 @@ const Header = () => {
   }
 
   return (
-    <header className="bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg sticky top-0 z-50">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
+    <header className="bg-slate-900/80 backdrop-blur-3xl border-b border-white/5 sticky top-0 z-50 transition-all duration-500">
+      <div className="container mx-auto px-4 lg:px-12">
+        <div className="flex items-center justify-between h-24">
           {/* Logo */}
-          <Link
-            to="/"
-            className="flex items-center space-x-2 text-xl font-bold hover:opacity-90 transition-opacity"
-            onClick={closeAllMenus}
-          >
-            <Calendar className="h-8 w-8" />
-            <span>EventHub</span>
+          <Link to="/" className="flex items-center space-x-4 group" onClick={closeAllMenus}>
+            <div className="p-2.5 bg-primary rounded-2xl text-white shadow-2xl shadow-primary/30 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+              <Calendar className="h-6 w-6" />
+            </div>
+            <span className="text-2xl font-black tracking-tighter text-white">
+              Event<span className="text-primary italic">Hub</span>
+            </span>
           </Link>
 
           {/* Search Bar - Desktop */}
-          <div className="hidden md:flex flex-1 max-w-lg mx-8">
-            <form onSubmit={handleSearch} className="relative w-full">
+          <div className="hidden lg:flex flex-1 max-w-xl mx-16">
+            <form onSubmit={handleSearch} className="relative w-full group">
               <input
                 type="text"
-                placeholder="Search events, categories, locations..."
+                placeholder="Search events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent"
+                className="w-full px-8 py-3.5 pl-14 rounded-2xl bg-white/5 border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary/50 focus:bg-white/10 transition-all duration-500 font-medium"
               />
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-white/70" />
+              <Search className="absolute left-5 top-4 h-5 w-5 text-slate-600 group-focus-within:text-primary transition-colors" />
+              <div className="absolute right-4 top-3.5 px-2 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] text-slate-500 font-black uppercase tracking-widest hidden group-focus-within:block animate-fade-in">
+                Search
+              </div>
             </form>
           </div>
 
@@ -72,119 +75,88 @@ const Header = () => {
                 <Link
                   key={item.name}
                   to={item.href}
-                  className={`flex items-center space-x-1 px-4 py-2 rounded-lg transition-all duration-200 ${
-                    isActive(item.href)
-                      ? 'bg-white/20 backdrop-blur-sm shadow-inner'
-                      : 'hover:bg-white/10 hover:shadow-md'
-                  }`}
+                  className={`flex items-center space-x-3 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-500 ${isActive(item.href)
+                    ? 'bg-primary text-white shadow-2xl shadow-primary/40'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    }`}
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="font-medium">{item.name}</span>
+                  <span>{item.name}</span>
                 </Link>
               )
             })}
             {user?.role === 'admin' && (
               <Link
                 to="/admin"
-                className={`flex items-center space-x-1 px-4 py-2 rounded-lg transition-all duration-200 ${
-                  location.pathname.startsWith('/admin')
-                    ? 'bg-white/20 backdrop-blur-sm shadow-inner'
-                    : 'hover:bg-white/10 hover:shadow-md'
-                }`}
+                className={`flex items-center space-x-3 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-500 ${location.pathname.startsWith('/admin')
+                  ? 'bg-accent text-white shadow-2xl shadow-accent/40'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }`}
               >
                 <Settings className="h-4 w-4" />
-                <span className="font-medium">Admin</span>
+                <span>Dashboard</span>
               </Link>
             )}
           </nav>
 
-          {/* User Actions */}
-          <div className="flex items-center space-x-3">
-            {/* Mobile Search Button */}
-            <button className="md:hidden p-2 hover:bg-white/10 rounded-lg transition-colors">
-              <Search className="h-5 w-5" />
+          {/* User Actions Area */}
+          <div className="flex items-center space-x-6">
+            {/* Mobile Search Toggle */}
+            <button className="md:hidden p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition-all">
+              <Search className="h-5 w-5 text-slate-400" />
             </button>
 
             {user ? (
-              <>
-                {/* Notification Bell */}
+              <div className="flex items-center space-x-6">
                 <div className="hidden sm:block">
                   <NotificationBell />
                 </div>
-
-                {/* User Menu */}
                 <div className="relative">
                   <button
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    className="flex items-center space-x-2 p-2 hover:bg-white/10 rounded-lg transition-colors duration-200 border border-transparent hover:border-white/20"
+                    className="flex items-center space-x-3 p-1.5 hover:bg-white/5 rounded-2xl transition-all duration-500 border border-transparent hover:border-white/10 group"
                   >
-                    <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center shadow-sm">
-                      <User className="h-4 w-4" />
+                    <div className="w-10 h-10 bg-primary/20 text-primary rounded-xl flex items-center justify-center shadow-2xl group-hover:bg-primary group-hover:text-white transition-all duration-500 relative">
+                      <div className="absolute inset-0 bg-primary/20 rounded-xl animate-ping group-hover:hidden" />
+                      <User className="h-5 w-5 relative z-10" />
                     </div>
-                    <span className="hidden lg:block text-sm font-medium max-w-32 truncate">
-                      {user.username || user.email}
+                    <span className="hidden lg:block text-xs font-black text-white px-1 uppercase tracking-widest">
+                      {user.username || 'Agent'}
                     </span>
                   </button>
 
-                  {/* User Dropdown Menu */}
+                  {/* Dropdown */}
                   {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50 animate-fade-in-up">
-                      {/* User Info */}
-                      <div className="px-4 py-3 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {user.username || user.email}
-                        </p>
-                        <p className="text-xs text-gray-500 capitalize mt-1">
-                          {user.role} • {user.email}
-                        </p>
+                    <div className="absolute right-0 mt-4 w-72 bg-slate-900 border border-white/10 rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] py-4 z-50 animate-bounce-in overflow-hidden backdrop-blur-3xl">
+                      <div className="px-6 py-4 border-b border-white/5 mb-2">
+                        <p className="text-sm font-black text-white truncate uppercase tracking-widest">{user.username || user.email}</p>
+                        <div className="flex items-center space-x-2 mt-2">
+                          <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                          <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em]">{user.role} Status Active</p>
+                        </div>
                       </div>
-
-                      {/* Menu Items */}
-                      <div className="py-1">
-                        <Link
-                          to="/dashboard"
-                          className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
-                          <User className="h-4 w-4" />
-                          <span className="text-sm">Dashboard</span>
+                      <div className="px-2 space-y-1">
+                        <Link to="/dashboard" className="flex items-center space-x-4 px-6 py-4 text-slate-400 hover:bg-white/5 hover:text-primary rounded-2xl transition-all text-[10px] font-black uppercase tracking-widest" onClick={() => setIsUserMenuOpen(false)}>
+                          <Home className="h-4 w-4" />
+                          <span>Dashboard</span>
                         </Link>
-                        <Link
-                          to="/my-events"
-                          className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
-                          <Calendar className="h-4 w-4" />
-                          <span className="text-sm">My Events</span>
-                        </Link>
-                        <Link
-                          to="/tickets"
-                          className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
+                        <Link to="/tickets" className="flex items-center space-x-4 px-6 py-4 text-slate-400 hover:bg-white/5 hover:text-primary rounded-2xl transition-all text-[10px] font-black uppercase tracking-widest" onClick={() => setIsUserMenuOpen(false)}>
                           <Ticket className="h-4 w-4" />
-                          <span className="text-sm">My Tickets</span>
+                          <span>My Tickets</span>
                         </Link>
-
-                        {/* Admin Link - Only show if user is admin */}
                         {user.role === 'admin' && (
                           <Link
                             to="/admin"
-                            className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-purple-50 hover:text-purple-600 transition-colors"
+                            className="flex items-center space-x-4 px-6 py-4 text-slate-400 hover:bg-white/5 hover:text-accent rounded-2xl transition-all text-[10px] font-black uppercase tracking-widest"
                             onClick={() => setIsUserMenuOpen(false)}
                           >
                             <Settings className="h-4 w-4" />
-                            <span className="text-sm">Admin Panel</span>
+                            <span>Admin Panel</span>
                           </Link>
                         )}
                       </div>
-
-                      {/* Logout Button */}
-                      <div className="border-t border-gray-100 pt-1">
-                        <button
-                          onClick={handleLogout}
-                          className="flex items-center space-x-3 w-full px-4 py-2 text-red-600 hover:bg-red-50 transition-colors text-sm"
-                        >
+                      <div className="border-t border-white/5 mt-4 pt-2 px-2">
+                        <button onClick={handleLogout} className="flex items-center space-x-4 w-full px-6 py-4 text-rose-500 hover:bg-rose-500/10 rounded-2xl transition-all text-[10px] font-black uppercase tracking-widest">
                           <LogOut className="h-4 w-4" />
                           <span>Logout</span>
                         </button>
@@ -192,150 +164,116 @@ const Header = () => {
                     </div>
                   )}
                 </div>
-              </>
+              </div>
             ) : (
-              /* Login/Signup Buttons - Desktop */
-              <div className="hidden md:flex items-center space-x-3">
-                <Link
-                  to="/login"
-                  className="px-4 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors duration-200 border border-white/20 hover:border-white/40"
-                >
-                  Log In
+              <div className="hidden md:flex items-center space-x-4">
+                <Link to="/login" className="px-6 py-3 text-xs font-black text-slate-400 hover:text-white uppercase tracking-widest transition-all">
+                  Login
                 </Link>
-                <Link
-                  to="/register"
-                  className="px-4 py-2 text-sm font-medium bg-white text-blue-600 hover:bg-gray-100 rounded-lg transition-colors duration-200 shadow-sm hover:shadow-md"
-                >
-                  Sign Up
+                <Link to="/register" className="px-8 py-3.5 text-xs font-black bg-primary text-white hover:bg-primary-hover rounded-2xl shadow-3xl shadow-primary/30 transition-all uppercase tracking-[0.2em]">
+                  Register
                 </Link>
               </div>
             )}
 
-            {/* Mobile menu button */}
+            {/* Mobile Menu Toggle */}
             <button
-              className="md:hidden p-2 hover:bg-white/10 rounded-lg transition-colors duration-200 border border-transparent hover:border-white/20"
+              className="md:hidden w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-2xl transition-all"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
-              {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {isMenuOpen ? <X className="h-6 w-6 text-white" /> : <Menu className="h-6 w-6 text-white" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Navigation */}
+        {/* Mobile Navigation Panel */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-white/20 animate-slide-in-down">
+          <div className="md:hidden py-10 border-t border-white/5 animate-fade-in container mx-auto px-4">
             {/* Mobile Search Bar */}
-            <div className="px-4 mb-4">
+            <div className="mb-10 group">
               <form onSubmit={handleSearch} className="relative">
                 <input
                   type="text"
-                  placeholder="Search events..."
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full px-4 py-2 pl-10 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="w-full px-8 py-4 pl-14 rounded-2xl bg-white/5 border border-white/10 text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-primary/20 transition-all font-bold"
                 />
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-white/70" />
+                <Search className="absolute left-5 top-4.5 h-5 w-5 text-slate-600" />
               </form>
             </div>
 
-            <nav className="flex flex-col space-y-2">
-              {/* Main Navigation Links */}
+            <nav className="flex flex-col space-y-4">
               {navigation.map((item) => {
                 const Icon = item.icon
                 return (
                   <Link
                     key={item.name}
                     to={item.href}
-                    className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                      isActive(item.href) ? 'bg-white/20 backdrop-blur-sm' : 'hover:bg-white/10'
-                    }`}
+                    className={`flex items-center space-x-6 px-6 py-5 rounded-3xl transition-all ${isActive(item.href) ? 'bg-primary text-white shadow-2xl shadow-primary/30' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
                     onClick={closeAllMenus}
                   >
-                    <Icon className="h-5 w-5" />
-                    <span className="font-medium">{item.name}</span>
+                    <Icon className="h-6 w-6" />
+                    <span className="text-lg font-black uppercase tracking-widest">{item.name}</span>
                   </Link>
                 )
               })}
 
-              {/* Admin Link for Mobile */}
               {user?.role === 'admin' && (
                 <Link
                   to="/admin"
-                  className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                    location.pathname.startsWith('/admin')
-                      ? 'bg-white/20 backdrop-blur-sm'
-                      : 'hover:bg-white/10'
-                  }`}
+                  className={`flex items-center space-x-6 px-6 py-5 rounded-3xl transition-all ${location.pathname.startsWith('/admin')
+                    ? 'bg-accent text-white shadow-2xl shadow-accent/30'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    }`}
                   onClick={closeAllMenus}
                 >
-                  <Settings className="h-5 w-5" />
-                  <span className="font-medium">Admin</span>
+                  <Settings className="h-6 w-6" />
+                  <span className="text-lg font-black uppercase tracking-widest">Dashboard</span>
                 </Link>
               )}
 
-              {/* Mobile Notification Bell for logged-in users */}
               {user && (
-                <div className="px-4 py-3">
-                  <div className="flex items-center space-x-3 text-white">
-                    <div className="relative">
-                      <NotificationBell />
+                <>
+                  <div className="px-6 py-6 border-t border-white/5 mt-6 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-black text-white uppercase tracking-widest">{user.username || user.email}</p>
+                      <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em] mt-1">Class: {user.role}</p>
                     </div>
-                    <span className="font-medium">Notifications</span>
+                    <NotificationBell />
                   </div>
-                </div>
-              )}
-
-              {/* Authentication Links for Mobile */}
-              {!user ? (
-                <div className="flex flex-col space-y-2 pt-2 border-t border-white/20">
-                  <Link
-                    to="/login"
-                    className="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors"
-                    onClick={closeAllMenus}
-                  >
-                    <LogOut className="h-5 w-5" />
-                    <span className="font-medium">Log In</span>
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="flex items-center space-x-3 px-4 py-3 rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
-                    onClick={closeAllMenus}
-                  >
-                    <User className="h-5 w-5" />
-                    <span className="font-medium">Sign Up</span>
-                  </Link>
-                </div>
-              ) : (
-                /* User Menu for Mobile */
-                <div className="pt-2 border-t border-white/20">
-                  <div className="px-4 py-3">
-                    <p className="text-sm font-medium truncate">{user.username || user.email}</p>
-                    <p className="text-xs text-white/80 capitalize mt-1">Role: {user.role}</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Link
+                      to="/dashboard"
+                      className="flex flex-col items-center justify-center gap-3 p-6 bg-white/5 rounded-[2rem] text-slate-400 hover:text-primary transition-all"
+                      onClick={closeAllMenus}
+                    >
+                      <Home className="h-6 w-6" />
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-center">Dashboard</span>
+                    </Link>
+                    <Link
+                      to="/tickets"
+                      className="flex flex-col items-center justify-center gap-3 p-6 bg-white/5 rounded-[2rem] text-slate-400 hover:text-primary transition-all"
+                      onClick={closeAllMenus}
+                    >
+                      <Ticket className="h-6 w-6" />
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-center">Tickets</span>
+                    </Link>
                   </div>
-
-                  <Link
-                    to="/dashboard"
-                    className="flex items-center space-x-3 px-4 py-3 hover:bg-white/10 transition-colors"
-                    onClick={closeAllMenus}
-                  >
-                    <User className="h-5 w-5" />
-                    <span>Dashboard</span>
-                  </Link>
-                  <Link
-                    to="/tickets"
-                    className="flex items-center space-x-3 px-4 py-3 hover:bg-white/10 transition-colors"
-                    onClick={closeAllMenus}
-                  >
-                    <Ticket className="h-5 w-5" />
-                    <span>My Tickets</span>
-                  </Link>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center space-x-3 w-full px-4 py-3 text-red-300 hover:bg-white/10 transition-colors"
+                    className="flex items-center justify-center space-x-4 w-full px-6 py-6 bg-rose-500/10 text-rose-500 rounded-[2rem] transition-all text-sm font-black uppercase tracking-[0.4em] mt-6"
                   >
-                    <LogOut className="h-5 w-5" />
+                    <LogOut className="h-6 w-6" />
                     <span>Logout</span>
                   </button>
+                </>
+              )}
+
+              {!user && (
+                <div className="grid grid-cols-1 gap-4 p-4 mt-6 border-t border-white/5">
+                  <Link to="/login" className="py-6 bg-white/5 text-white font-black rounded-[2rem] text-center uppercase tracking-widest text-xs" onClick={closeAllMenus}>Login</Link>
+                  <Link to="/register" className="py-6 bg-primary text-white font-black rounded-[2rem] text-center shadow-3xl shadow-primary/30 uppercase tracking-[0.3em] text-xs" onClick={closeAllMenus}>Register</Link>
                 </div>
               )}
             </nav>
@@ -345,7 +283,7 @@ const Header = () => {
 
       {/* Overlay for mobile menu */}
       {isMenuOpen && (
-        <div className="fixed inset-0 bg-black/20 z-40 md:hidden" onClick={closeAllMenus} />
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 md:hidden" onClick={closeAllMenus} />
       )}
     </header>
   )

@@ -1,110 +1,116 @@
-# Event Management System
+# 🌌 NexusHub: The Neural Event Management System
 
-An Event Management System built with React and Flask that enables users to discover, join, and manage events, while organizers create events and admins oversee users, tickets, and analytics. Includes integrated M-Pesa payment processing for seamless ticket purchases.
+NexusHub is a premium, high-performance Event Management System (EMS) engineered to architect extraordinary human connections. Designed with a cutting-edge "Nexus" glassmorphic interface, it facilitates seamless interaction between elite event organizers and attendees across the Kenyan landscape.
 
-![Event Management System](https://img.shields.io/badge/React-18.2.0-blue) ![Flask](https://img.shields.io/badge/Flask-2.3.3-green) ![SQLite](https://img.shields.io/badge/SQLite-3.0-lightgrey)
+---
 
+## 🛰️ Project Intelligence (System Overview)
 
-## 📌 Features
+**NexusHub** is a full-stack decentralized event coordination platform built for the modern era. It prioritizes high-fidelity user experiences through a sophisticated dark-themed glassmorphic UI, powered by a robust Python/Flask microservices backend and a reactive React.js frontend.
 
-### 🔑 Authentication
-- **Sign Up** – Create a new account.
-- **Log In / Log Out** – Secure access to the platform.
-- **Update Profile** – Manage personal details easily.
-- **Role-based Access** - Different permissions for users, organizers, and admins
--- **Session Management** - Secure token-based authentication
+### 🧠 Core Directives
+1. **Premium Sovereignty**: A state-of-the-art visual language ("Nexus Design System") that redefines EMS aesthetics.
+2. **Modular Integrity**: High-degree component decoupling for maximum scalability and maintainability.
+3. **Transaction Security**: Integrated M-Pesa protocols for secure, instant credit transfers within the matrix.
+4. **Role Hierarchy**: Strict permission protocols for Guest Entities, Verified Organizers, and System Root Admins.
 
-### 📅 Browse Events
-- View upcoming events in an organized list.
-- Search events by name, date, or category.
-- Filter events (e.g., concerts, conferences, workshops).
+---
 
-### 📝 Event Details
-- Event title, description, location, date, and time.
-- Ticket price and availability.
-- Organizer information included for clarity.
+## 🗺️ NexusHub Roadmap: Feature Protocol
 
-### 🎟️ RSVP / Registration
-- Register/RSVP for an event with one click.
-- Cancel RSVP if plans change.
+| Category | Feature | MVP (Must-Have) | Advanced / Future |
+| :--- | :--- | :---: | :---: |
+| **Authentication & Users** | Sign Up / Log In / Log Out | ✅ | – |
+| | Update Profile | ✅ | – |
+| | Role-based Access (User, Organizer, Admin) | ✅ | – |
+| | Session Management (JWT Tokenization) | ✅ | – |
+| **Event Browsing** | Discovery Matrix (Event Listing) | ✅ | – |
+| | Neural Search & Filtering | ✅ | – |
+| | Sector Categorization & Tags | – | ✅ |
+| | Proximity-based Filtering | – | ✅ |
+| | Heuristic Recommendations | – | ✅ |
+| | Chronos Integration (Google/iCal) | – | ✅ |
+| **Event Details** | Intel Display (Info, Date, Time) | ✅ | – |
+| | Organizer Clearance Info | ✅ | – |
+| | Multimedia/Neural Banners | – | ✅ |
+| **Registration** | Priority Link (Register / RSVP) | ✅ | – |
+| | De-synchronize (Cancel RSVP) | ✅ | – |
+| | Tiered Access (VIP, Standard) | – | ✅ |
+| | Multi-Entity Booking | – | ✅ |
+| | Backlog Management (Waitlist) | – | ✅ |
+| **Payments** | M-Pesa Uplink Integration | ✅ | – |
+| | Credit Reversals (Refunds) | – | ✅ |
+| | Promotional Overrides (Discounts) | – | ✅ |
+| | Secure SSL/PCI-DSS Protocols | ✅ | – |
+| **Admin Tools** | Event Lifecycle (Create/Edit/Delete) | ✅ | – |
+| | Draft Status (Staging) | – | ✅ |
+| | Recurring Temporal Events | – | ✅ |
+| | QR/Bio-link Check-in System | – | ✅ |
+| | Real-time Participation Tracking | – | ✅ |
+| | Revenue Analytics & Data Export | – | ✅ |
+| **Communications** | Signal Alerts (Email & SMS) | ✅ | – |
+| | Automated Post-Event Uplinks | – | ✅ |
+| **Engagement** | Matrix Sharing (Social Media) | – | ✅ |
+| | Entity Discussions & Feedback | – | ✅ |
+| | Peer Ratings & Reviews | – | ✅ |
+| **Platform** | Responsive Design (Adaptive Layouts) | ✅ | – |
+| | Offline Matrix Cache | – | ✅ |
+| **Gamification** | Badges & Prestige Rewards | – | ✅ |
+| | Leaderboard (Top Entities) | – | ✅ |
 
-## 🏗️ Tech Stack
+---
 
-### Frontend
-- **React 18** - Modern UI framework with hooks
-- **React Router** - Client-side routing
-- **Axios** - HTTP client for API calls
-- **Lucide React** - Modern icon library
-- **CSS3** - Responsive design with animations
+## 🏗️ Technical Stack
 
-### Backend
-- **Flask** - Python web framework
-- **SQLAlchemy** - Database ORM
-- **JWT** - JSON Web Token authentication
-- **RESTful API** - Structured API endpoints
+- **Kernel**: Python 3.x / Flask
+- **Interface**: React 18 / Tailwind CSS (Nexus Custom Config)
+- **Neural Layer**: SQLAlchemy ORM / SQLite (Dev)
+- **Encryption**: JWT / SSL
+- **Payment API**: M-Pesa DAR / IntaSend Protocol
 
-### Database
-- **SQLite** - Development database (easily upgradable to PostgreSQL/MySQL)
+---
 
-### Payment Integration
-- **M-Pesa API** - Safaricom payment processing
-- **SSL Encryption** - Secure payment transactions 
+## ⚙️ Deployment & Initialization
 
-## ⚙️ Installation & Setup
-
-### 1. Clone the Repository
-#### Backend Setup
+### 1. Neural Core (Backend) Setup
 ```bash
-git clone https://github.com/your-username/event-management-system.git
-cd event-management-system
-```
+# Clone the matrix
+git clone https://github.com/Samuel-soita/Event-management-system.git
+cd Event-management-system/eventhub-backend
 
-### 2. Create & Activate Virtual Environment
-```bash
+# Initialize Virtual Environment
 python -m venv venv
-source venv/bin/activate   # On macOS/Linux
-venv\Scripts\activate      # On Windows
-```
+source venv/bin/activate  # Unix/Linux
 
-### 3. Install Dependencies
-```bash
+# Install Protocols
 pip install -r requirements.txt
-```
 
-### 4. Set Up the Database
-Run migrations and seed the database with sample events:
-```bash
+# Migrate Database
 flask db upgrade
-python server/seed.py
-```
+python seed.py
 
-### 5. Run the Server
-```bash
+# Launch Kernel
 flask run
 ```
 
-#### Frontend Setup
+### 2. Interface (Frontend) Setup
 ```bash
-# Navigate to frontend directory
-cd eventhub-frontend 
+cd ../eventhub-frontend
 
-# Install Node.js dependencies
+# Synchronize Modules
 npm install
 
-# Start development server
+# Initialize Interface
 npm run dev
 ```
 
+---
 
-The application will be available at:
-<br>
-Frontend: http://localhost:3000
-<br>
-Backend API: http://localhost:5000
+## �‍💻 Architects
 
-## 👩‍💻 Author
+Developed with 🤖 Precision & ❤️ passion by:
+- **Samuel Soita**
+- **Hafifa Hussein**
 
-Developed with ❤️ by Samuel Soita, Hafifa Hussein
-
-- 📧 Email: hafifahussein5@gmail.com
-- 🌐 GitHub: https://github.com/Samuel-soita
+---
+© 2026 NexusHub Matrix. All rights reserved. Protocol v4.0.0

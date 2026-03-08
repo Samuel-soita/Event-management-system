@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useEvents } from '../../contexts/EventContext'
 import {
   Calendar,
@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 
 const AdminDashboard = () => {
-  const navigate = useNavigate()
   const { events, loading, fetchEvents, deleteEvent } = useEvents()
   const [stats, setStats] = useState({
     totalEvents: 0,
@@ -40,7 +39,7 @@ const AdminDashboard = () => {
     }
 
     loadEvents()
-  }, []) // Empty dependency array - runs only once
+  }, [fetchEvents, initialLoad]) // Empty dependency array - runs only once
 
   // Update stats and recent events when events change
   useEffect(() => {
@@ -116,13 +115,13 @@ const AdminDashboard = () => {
 
   const getStatusColor = (status) => {
     const colors = {
-      active: 'text-green-600 bg-green-50',
-      completed: 'text-blue-600 bg-blue-50',
-      sold_out: 'text-red-600 bg-red-50',
-      draft: 'text-yellow-600 bg-yellow-50',
-      cancelled: 'text-gray-600 bg-gray-50',
+      active: 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20 shadow-emerald-400/10',
+      completed: 'text-violet-400 bg-violet-400/10 border-violet-400/20 shadow-violet-400/10',
+      sold_out: 'text-rose-400 bg-rose-400/10 border-rose-400/20 shadow-rose-400/10',
+      draft: 'text-amber-400 bg-amber-400/10 border-amber-400/20 shadow-amber-400/10',
+      cancelled: 'text-slate-500 bg-slate-500/10 border-slate-500/20 shadow-slate-500/10',
     }
-    return colors[status] || 'text-gray-600 bg-gray-50'
+    return colors[status] || 'text-slate-400 bg-white/5 border-white/10'
   }
 
   const getStatusText = (status) => {
@@ -150,198 +149,143 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4">
+    <div className="min-h-screen bg-slate-950 py-12 relative overflow-hidden">
+      {/* Background Orbs */}
+      <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-primary/10 rounded-full blur-[160px] opacity-40 animate-pulse pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-[800px] h-[800px] bg-accent/5 rounded-full blur-[160px] opacity-30 animate-pulse [animation-delay:2s] pointer-events-none" />
+
+      <div className="container mx-auto px-4 relative z-10">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8 animate-fade-in-up">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-20 animate-fade-in-up">
           <div>
-            <h1 className="text-3xl font-bold text-secondary">Admin Dashboard</h1>
-            <p className="text-gray-600">Manage your events and platform analytics</p>
+            <div className="flex items-center space-x-4 mb-4">
+              <div className="h-[2px] w-12 bg-primary rounded-full" />
+              <span className="text-primary font-black uppercase tracking-[0.5em] text-[10px] italic">Strategic Admin Panel</span>
+            </div>
+            <h1 className="text-5xl md:text-7xl font-black text-white tracking-tighter uppercase italic leading-none">Admin <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-white">Overview</span></h1>
+            <p className="text-slate-600 mt-6 font-black uppercase tracking-[0.3em] text-[10px]">Real-time management and system monitoring.</p>
           </div>
-          <Link to="/admin/events/create" className="btn btn-primary flex items-center space-x-2">
-            <Plus className="h-4 w-4" />
-            <span>Create Event</span>
+          <Link to="/admin/events/create" className="group relative px-10 py-6 bg-white text-secondary font-black rounded-3xl hover:bg-primary hover:text-white transition-all shadow-3xl active:scale-[0.95] flex items-center space-x-4 overflow-hidden italic">
+            <div className="absolute inset-0 bg-gradient-to-r from-primary to-accent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Plus className="h-6 w-6 relative z-10 transition-transform group-hover:rotate-90" />
+            <span className="text-[11px] uppercase tracking-[0.4em] relative z-10">Create Event</span>
           </Link>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="card p-6 animate-fade-in-up">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Events</p>
-                <p className="text-2xl font-bold text-secondary">{stats.totalEvents}</p>
-                <p className="text-sm text-green-600 flex items-center">
-                  <TrendingUp className="h-4 w-4 mr-1" />
-                  {stats.totalEvents > 0 ? 'Active' : 'No events yet'}
-                </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
+          {[
+            { label: 'Total Events', val: stats.totalEvents, icon: Calendar, color: 'text-primary bg-primary/10', trend: 'Global Inventory' },
+            { label: 'Total Attendees', val: stats.totalAttendees.toLocaleString(), icon: Users, color: 'text-emerald-400 bg-emerald-400/10', trend: 'Event Pulse' },
+            { label: 'Tickets Sold', val: stats.ticketsSold.toLocaleString(), icon: Ticket, color: 'text-violet-400 bg-violet-400/10', trend: 'Sales Velocity' },
+            { label: 'Total Revenue', val: `KES ${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, color: 'text-rose-400 bg-rose-400/10', trend: 'Vault Status' }
+          ].map((stat, i) => (
+            <div
+              key={stat.label}
+              className="bg-white/[0.03] backdrop-blur-3xl border border-white/10 p-10 rounded-[3.5rem] shadow-3xl animate-fade-in-up group hover:-translate-y-3 transition-all duration-700 relative overflow-hidden"
+              style={{ animationDelay: `${i * 100}ms` }}
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl group-hover:bg-white/10 transition-all" />
+              <div className="flex justify-between items-start mb-10 relative z-10">
+                <div className={`p-5 rounded-[1.5rem] ${stat.color} transition-all group-hover:scale-110 shadow-3xl`}>
+                  <stat.icon className="h-7 w-7" />
+                </div>
+                <div className="text-[9px] font-black text-slate-600 uppercase tracking-[0.4em] italic">{stat.trend}</div>
               </div>
-              <div className="p-3 bg-blue-50 rounded-lg">
-                <Calendar className="h-6 w-6 text-primary" />
-              </div>
+              <h3 className="text-4xl font-black text-white mb-2 tracking-tighter italic">{stat.val}</h3>
+              <p className="text-slate-600 font-black text-[10px] uppercase tracking-[0.3em] italic">{stat.label}</p>
             </div>
-          </div>
-
-          <div className="card p-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Attendees</p>
-                <p className="text-2xl font-bold text-secondary">
-                  {stats.totalAttendees.toLocaleString()}
-                </p>
-                <p className="text-sm text-green-600 flex items-center">
-                  <TrendingUp className="h-4 w-4 mr-1" />
-                  {stats.totalAttendees > 0 ? 'Registered' : 'No attendees yet'}
-                </p>
-              </div>
-              <div className="p-3 bg-green-50 rounded-lg">
-                <Users className="h-6 w-6 text-success" />
-              </div>
-            </div>
-          </div>
-
-          <div className="card p-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Tickets Sold</p>
-                <p className="text-2xl font-bold text-secondary">
-                  {stats.ticketsSold.toLocaleString()}
-                </p>
-                <p className="text-sm text-green-600 flex items-center">
-                  <TrendingUp className="h-4 w-4 mr-1" />
-                  {stats.ticketsSold > 0 ? 'Sold' : 'No tickets sold yet'}
-                </p>
-              </div>
-              <div className="p-3 bg-purple-50 rounded-lg">
-                <Ticket className="h-6 w-6 text-accent" />
-              </div>
-            </div>
-          </div>
-
-          <div className="card p-6 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Revenue</p>
-                <p className="text-2xl font-bold text-secondary">
-                  ${stats.totalRevenue.toLocaleString()}
-                </p>
-                <p className="text-sm text-green-600 flex items-center">
-                  <TrendingUp className="h-4 w-4 mr-1" />
-                  {stats.totalRevenue > 0 ? 'Revenue' : 'No revenue yet'}
-                </p>
-              </div>
-              <div className="p-3 bg-red-50 rounded-lg">
-                <DollarSign className="h-6 w-6 text-warning" />
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Search Bar */}
-        <div className="card p-6 mb-6">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <div className="bg-white/[0.03] backdrop-blur-3xl border border-white/10 p-6 rounded-[3rem] mb-12 animate-fade-in-up">
+          <div className="relative group">
+            <Search className="absolute left-8 top-1/2 transform -translate-y-1/2 h-6 w-6 text-slate-700 group-focus-within:text-primary transition-colors" />
             <input
               type="text"
-              placeholder="Search recent events..."
+              placeholder="SEARCH EVENTS FOR DATA..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="form-control pl-10"
+              className="w-full bg-white/[0.02] border border-white/5 rounded-2xl py-7 pl-20 pr-8 text-white placeholder-slate-800 font-black text-[10px] uppercase tracking-[0.4em] focus:ring-4 focus:ring-primary/20 outline-none transition-all italic"
             />
           </div>
         </div>
 
         {/* Recent Events Table */}
-        <div className="card p-6 animate-fade-in-up">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-secondary">Recent Events</h2>
-            <Link
-              to="/admin/events"
-              className="text-primary hover:text-secondary text-sm font-medium"
-            >
-              View All Events
+        <div className="bg-white/[0.03] backdrop-blur-3xl border border-white/10 rounded-[4rem] shadow-3xl animate-fade-in-up overflow-hidden mb-20 relative">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-[100px] -mr-48 -mt-48" />
+          <div className="p-12 border-b border-white/10 flex items-center justify-between relative z-10">
+            <div className="flex items-center space-x-4">
+              <div className="w-2 h-10 bg-primary rounded-full" />
+              <h2 className="text-3xl font-black text-white tracking-tighter uppercase italic leading-none">Recent Events</h2>
+            </div>
+            <Link to="/admin/events" className="px-8 py-4 bg-white/5 border border-white/10 text-slate-500 hover:text-white font-black text-[10px] uppercase tracking-[0.4em] rounded-2xl transition-all italic">
+              Access Full Archive
             </Link>
           </div>
 
-          {filteredEvents.length === 0 ? (
-            <div className="text-center py-8">
-              <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-600 mb-2">
-                {recentEvents.length === 0 ? 'No events created yet' : 'No matching events found'}
-              </h3>
-              <p className="text-gray-500 mb-4">
-                {recentEvents.length === 0
-                  ? 'Create your first event to get started'
-                  : 'Try adjusting your search terms'}
-              </p>
-              {recentEvents.length === 0 && (
-                <Link to="/admin/events/create" className="btn btn-primary">
-                  Create Your First Event
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
+          <div className="overflow-x-auto p-8 relative z-10">
+            {filteredEvents.length === 0 ? (
+              <div className="text-center py-32 group">
+                <div className="w-24 h-24 bg-white/5 rounded-[2.5rem] flex items-center justify-center mx-auto mb-10 group-hover:bg-primary/20 transition-all duration-700 animate-pulse">
+                  <AlertCircle className="h-10 w-10 text-slate-700 group-hover:text-primary transition-colors" />
+                </div>
+                <h3 className="text-2xl font-black text-white mb-4 uppercase italic tracking-tighter">No Events Found</h3>
+                <p className="text-slate-600 font-black uppercase tracking-[0.3em] text-[10px]">No active events detected at the moment.</p>
+                {recentEvents.length === 0 && (
+                  <Link to="/admin/events/create" className="mt-12 inline-block px-10 py-5 bg-white text-secondary font-black rounded-2xl hover:bg-primary hover:text-white transition-all shadow-3xl italic">
+                    <span className="text-[10px] uppercase tracking-[0.4em]">Establish Initial Identity</span>
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Event Name</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Date</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Attendees</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Revenue</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
+                  <tr className="border-b border-white/5">
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic">Event Titles</th>
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic">Event Date</th>
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic">Attendees</th>
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic">Revenue</th>
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic">Status</th>
+                    <th className="py-8 px-8 text-[10px] font-black text-slate-700 uppercase tracking-[0.4em] italic text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {filteredEvents.map((event, index) => (
-                    <tr key={event.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-gray-900">{event.title}</div>
+                <tbody className="divide-y divide-white/5">
+                  {filteredEvents.map((event) => (
+                    <tr key={event.id} className="group hover:bg-white/[0.04] transition-all duration-500">
+                      <td className="py-8 px-8">
+                        <div className="font-black text-xl text-white group-hover:text-primary transition-all tracking-tighter uppercase italic">{event.title}</div>
+                        <div className="text-[9px] text-slate-600 font-black tracking-widest uppercase mt-2 italic">Ref ID: {event.id.slice(0, 8)}</div>
                       </td>
-                      <td className="py-3 px-4 text-gray-600">
-                        {new Date(event.date).toLocaleDateString()}
+                      <td className="py-8 px-8">
+                        <span className="text-slate-400 font-black uppercase tracking-widest text-xs italic">{new Date(event.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                       </td>
-                      <td className="py-3 px-4">
-                        <span className="font-medium text-gray-900">{event.attendees}</span>
+                      <td className="py-8 px-8">
+                        <div className="flex items-center space-x-3 bg-white/5 py-3 px-5 rounded-2xl border border-white/5 w-fit">
+                          <Users className="h-4 w-4 text-primary" />
+                          <span className="text-white font-black text-sm tracking-tighter italic">{event.attendees.split('/')[0]}</span>
+                          <span className="text-slate-700 font-bold">/</span>
+                          <span className="text-slate-500 text-[10px] font-black uppercase tracking-widest">{event.attendees.split('/')[1]}</span>
+                        </div>
                       </td>
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-primary">
-                          ${event.revenue.toLocaleString()}
-                        </span>
+                      <td className="py-8 px-8">
+                        <span className="text-2xl font-black text-white group-hover:text-emerald-400 transition-colors tracking-tighter italic">KES {event.revenue.toLocaleString()}</span>
                       </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                            event.status,
-                          )}`}
-                        >
+                      <td className="py-8 px-8">
+                        <span className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-[0.3em] shadow-3xl border border-white/5 italic ${getStatusColor(event.status)}`}>
                           {getStatusText(event.status)}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center space-x-2">
-                          <Link
-                            to={`/events/${event.id}`}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                            title="View Event"
-                          >
-                            <Eye className="h-4 w-4 text-gray-600" />
+                      <td className="py-8 px-8 text-right">
+                        <div className="flex items-center justify-end space-x-4">
+                          <Link to={`/events/${event.id}`} className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-slate-500 hover:text-white hover:bg-primary transition-all shadow-3xl group/icon">
+                            <Eye className="h-6 w-6 group-hover/icon:scale-110 transition-transform" />
                           </Link>
-                          <Link
-                            to={`/admin/events/edit/${event.id}`}
-                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Edit Event"
-                          >
-                            <Edit3 className="h-4 w-4 text-blue-600" />
+                          <Link to={`/admin/events/edit/${event.id}`} className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-slate-500 hover:text-white hover:bg-blue-600 transition-all shadow-3xl group/icon">
+                            <Edit3 className="h-6 w-6 group-hover/icon:scale-110 transition-transform" />
                           </Link>
-                          <button
-                            onClick={() => setDeleteConfirm(event.id)}
-                            className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete Event"
-                            disabled={deleteLoading}
-                          >
-                            <Trash2 className="h-4 w-4 text-red-600" />
+                          <button onClick={() => setDeleteConfirm(event.id)} className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-slate-500 hover:text-white hover:bg-rose-600 transition-all shadow-3xl disabled:opacity-50 group/icon" disabled={deleteLoading}>
+                            <Trash2 className="h-6 w-6 group-hover/icon:scale-110 transition-transform" />
                           </button>
                         </div>
                       </td>
@@ -349,71 +293,69 @@ const AdminDashboard = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Quick Actions */}
-        <div className="grid md:grid-cols-3 gap-6 mt-8">
-          <Link
-            to="/admin/events"
-            className="card p-6 hover:shadow-lg transition-shadow cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-gray-900 group-hover:text-primary">All Events</h3>
-                <p className="text-sm text-gray-600">Manage all your events</p>
+        {/* Quick Actions / Integration */}
+        <div className="grid md:grid-cols-3 gap-8 mt-12">
+          {[
+            { to: '/admin/events', label: 'Events Archive', desc: 'Archive of all platform events', icon: Calendar },
+            { to: '/admin/events/create', label: 'Create Event', desc: 'Launch new platform events', icon: Plus }
+          ].map((action) => (
+            <Link key={action.to} to={action.to} className="bg-white/5 backdrop-blur-3xl border border-white/10 p-8 rounded-[2.5rem] group hover:bg-white/10 transition-all shadow-2xl">
+              <div className="flex items-center justify-between mb-6">
+                <div className="w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center text-primary transition-transform group-hover:scale-110 group-hover:rotate-12">
+                  <action.icon className="h-7 w-7" />
+                </div>
+                <TrendingUp className="h-5 w-5 text-slate-600 group-hover:text-primary transition-colors" />
               </div>
-              <Calendar className="h-8 w-8 text-primary group-hover:scale-110 transition-transform" />
-            </div>
-          </Link>
+              <h3 className="text-xl font-black text-white group-hover:text-primary transition-colors mb-2">{action.label}</h3>
+              <p className="text-slate-500 font-medium text-sm">{action.desc}</p>
+            </Link>
+          ))}
 
-          <Link
-            to="/admin/events/create"
-            className="card p-6 hover:shadow-lg transition-shadow cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-gray-900 group-hover:text-primary">Create New</h3>
-                <p className="text-sm text-gray-600">Start a new event</p>
-              </div>
-              <Plus className="h-8 w-8 text-primary group-hover:scale-110 transition-transform" />
+          <div className="bg-gradient-to-br from-primary to-secondary p-8 rounded-[2.5rem] text-white shadow-2xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-4 -translate-y-4 transition-transform group-hover:translate-x-0 group-hover:translate-y-0">
+              <TrendingUp className="h-32 w-32" />
             </div>
-          </Link>
-
-          <div className="card p-6 bg-gradient-to-r from-primary to-secondary text-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold">Need Help?</h3>
-                <p className="text-sm opacity-90">Check our documentation</p>
+            <div className="relative z-10">
+              <h3 className="text-2xl font-black mb-2 tracking-tight">System Status</h3>
+              <p className="text-white/80 font-medium mb-6">System Operational</p>
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-white rounded-full animate-ping" />
+                <span className="text-[10px] font-black uppercase tracking-widest">v4.0.2 Stable</span>
               </div>
-              <TrendingUp className="h-8 w-8 opacity-90" />
             </div>
           </div>
         </div>
 
         {/* Delete Confirmation Modal */}
         {deleteConfirm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-lg max-w-md w-full p-6">
-              <h3 className="text-lg font-semibold text-secondary mb-2">Delete Event</h3>
-              <p className="text-gray-600 mb-4">
-                Are you sure you want to delete this event? This action cannot be undone.
+          <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-2xl flex items-center justify-center p-8 z-[100] animate-fade-in">
+            <div className="bg-slate-900 border border-white/10 rounded-[4rem] max-w-lg w-full p-16 shadow-3xl animate-fade-in-up relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/10 rounded-full blur-[80px] -mr-32 -mt-32" />
+              <div className="w-24 h-24 bg-rose-500/10 rounded-[2.5rem] flex items-center justify-center mx-auto mb-10 border border-rose-500/20">
+                <AlertCircle className="h-10 w-10 text-rose-500" />
+              </div>
+              <h3 className="text-4xl font-black text-white text-center mb-6 tracking-tighter uppercase italic">Delete Event</h3>
+              <p className="text-slate-500 text-center font-black uppercase tracking-[0.3em] text-[10px] mb-12 leading-relaxed italic">
+                You are about to permanently delete an event from the system. This action is irreversible and all linked attendees will lose access.
               </p>
-              <div className="flex space-x-3">
+              <div className="grid grid-cols-2 gap-8">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="btn btn-outline border-gray-300 text-gray-700 flex-1"
+                  className="bg-white/5 border border-white/10 text-slate-500 font-black py-6 rounded-3xl hover:bg-white/10 hover:text-white transition-all uppercase tracking-[0.4em] text-[10px] italic"
                   disabled={deleteLoading}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => handleDelete(deleteConfirm)}
-                  className="btn btn-red flex-1"
+                  className="bg-rose-600 text-white font-black py-6 rounded-3xl hover:bg-rose-700 active:scale-[0.98] transition-all shadow-3xl shadow-rose-900/40 uppercase tracking-[0.4em] text-[10px] italic"
                   disabled={deleteLoading}
                 >
-                  {deleteLoading ? 'Deleting...' : 'Delete Event'}
+                  {deleteLoading ? 'Deleting...' : 'Delete'}
                 </button>
               </div>
             </div>
