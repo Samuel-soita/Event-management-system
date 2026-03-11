@@ -20,4 +20,5 @@ class Config:
     INTASEND_ENV = os.environ.get("INTASEND_ENV") or "live"  # or 'production'
     INTASEND_SECRET_KEY = os.environ.get("INTASEND_SECRET_KEY") or "ISSecretKey_test_ac0a75b7-022e-4493-8c7c-d7d0311f4ccd"
     INTASEND_PUBLISHABLE_KEY = os.environ.get("INTASEND_PUBLISHABLE_KEY") or "ISPubKey_test_ca9a534c-98e0-4242-8e6d-079264be54cf"
-    INTASEND_CALLBACK_URL = os.environ.get("INTASEND_CALLBACK_URL") or "https://sommer-homocentric-ha.ngrok-free.dev/api/payments/callback"
+    INTASEND_CALLBACK_URL = os.environ.get("INTASEND_CALLBACK_URL") or \
+        f"{os.environ.get('RENDER_EXTERNAL_URL', 'https://sommer-homocentric-ha.ngrok-free.dev')}/api/payments/callback"
