@@ -1,0 +1,177 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ORGANIZER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum EventCategory {
+  CONFERENCE
+  WORKSHOP
+  MEETUP
+  CONCERT
+  SPORTS
+  FESTIVAL
+  NETWORKING
+  EXHIBITION
+  OTHER
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum NotificationType {
+  REGISTRATION_CONFIRMED
+  REGISTRATION_CANCELLED
+  EVENT_UPDATED
+  EVENT_CANCELLED
+  EVENT_REMINDER
+  ROLE_CHANGED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organizedEvents     Event[]
+  registrations       Registration[]
+  reviews             Review[]
+  notifications       Notification[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  familyId   String    @db.Uuid
+  expiresAt  DateTime
+  /// Set when the token was exchanged for a newer one (normal refresh).
+  rotatedAt  DateTime?
+  /// Set when the session was ended on purpose (logout, password change, theft detection). Final.
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Event {
+  id                   String        @id @default(uuid()) @db.Uuid
+  organizerId          String        @db.Uuid
+  title                String
+  description          String
+  category             EventCategory
+  venue                String
+  city                 String
+  country              String
+  isOnline             Boolean       @default(false)
+  onlineUrl            String?
+  coverImageUrl        String?
+  startsAt             DateTime
+  endsAt               DateTime
+  registrationDeadline DateTime?
+  capacity             Int?
+  status               EventStatus   @default(DRAFT)
+  isFeatured           Boolean       @default(false)
+  tags                 String[]      @default([])
+  reminderSentAt       DateTime?
+  publishedAt          DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  organizer     User           @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  registrations Registration[]
+  reviews       Review[]
+
+  @@index([status, startsAt])
+  @@index([organizerId])
+  @@index([category])
+}
+
+model Registration {
+  id          String             @id @default(uuid()) @db.Uuid
+  eventId     String             @db.Uuid
+  userId      String             @db.Uuid
+  status      RegistrationStatus @default(CONFIRMED)
+  ticketCode  String             @unique
+  checkedInAt DateTime?
+  cancelledAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  userId    String   @db.Uuid
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}

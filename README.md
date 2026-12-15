@@ -1,116 +1,157 @@
-# 🌌 NexusHub: The Neural Event Management System
+# EventHub
 
-NexusHub is a premium, high-performance Event Management System (EMS) engineered to architect extraordinary human connections. Designed with a cutting-edge "Nexus" glassmorphic interface, it facilitates seamless interaction between elite event organizers and attendees across the Kenyan landscape.
+EventHub is an event management platform. People discover events and register for free tickets with a QR code. Organisers publish events, manage attendees and check people in at the door. Administrators manage users and see platform activity.
 
----
+## Features
 
-## 🛰️ Project Intelligence (System Overview)
+**Attendees**
+- Browse and search events by keyword, category, city, date range, upcoming/past, with shareable URLs
+- One-click registration with capacity, deadline and start-time rules enforced on the server
+- Tickets with a QR code and a printable code, an *Add to calendar* (.ics) link, and the join link for online events
+- Cancel and re-register while places remain
+- Reviews and ratings after an event ends (attendees only)
+- In-app notifications and emails: confirmation, time/place changes, cancellations, 24-hour reminders
+- Profile, password change (signs out other devices), password reset by email, account deletion
 
-**NexusHub** is a full-stack decentralized event coordination platform built for the modern era. It prioritizes high-fidelity user experiences through a sophisticated dark-themed glassmorphic UI, powered by a robust Python/Flask microservices backend and a reactive React.js frontend.
+**Organisers**
+- Create events as drafts, publish when ready, edit, cancel (attendees notified, with a reason) or delete
+- Attendee list with search and filters, CSV export, check-in by ticket code (with undo)
 
-### 🧠 Core Directives
-1. **Premium Sovereignty**: A state-of-the-art visual language ("Nexus Design System") that redefines EMS aesthetics.
-2. **Modular Integrity**: High-degree component decoupling for maximum scalability and maintainability.
-3. **Transaction Security**: Integrated M-Pesa protocols for secure, instant credit transfers within the matrix.
-4. **Role Hierarchy**: Strict permission protocols for Guest Entities, Verified Organizers, and System Root Admins.
+**Administrators**
+- Dashboard with platform statistics and the most popular upcoming events
+- Manage users: change roles, deactivate/reactivate (ends their sessions immediately)
+- Feature events on the home page, manage any event
 
----
+## Architecture
 
-## 🗺️ NexusHub Roadmap: Feature Protocol
-
-| Category | Feature | MVP (Must-Have) | Advanced / Future |
-| :--- | :--- | :---: | :---: |
-| **Authentication & Users** | Sign Up / Log In / Log Out | ✅ | – |
-| | Update Profile | ✅ | – |
-| | Role-based Access (User, Organizer, Admin) | ✅ | – |
-| | Session Management (JWT Tokenization) | ✅ | – |
-| **Event Browsing** | Discovery Matrix (Event Listing) | ✅ | – |
-| | Neural Search & Filtering | ✅ | – |
-| | Sector Categorization & Tags | – | ✅ |
-| | Proximity-based Filtering | – | ✅ |
-| | Heuristic Recommendations | – | ✅ |
-| | Chronos Integration (Google/iCal) | – | ✅ |
-| **Event Details** | Intel Display (Info, Date, Time) | ✅ | – |
-| | Organizer Clearance Info | ✅ | – |
-| | Multimedia/Neural Banners | – | ✅ |
-| **Registration** | Priority Link (Register / RSVP) | ✅ | – |
-| | De-synchronize (Cancel RSVP) | ✅ | – |
-| | Tiered Access (VIP, Standard) | – | ✅ |
-| | Multi-Entity Booking | – | ✅ |
-| | Backlog Management (Waitlist) | – | ✅ |
-| **Payments** | M-Pesa Uplink Integration | ✅ | – |
-| | Credit Reversals (Refunds) | – | ✅ |
-| | Promotional Overrides (Discounts) | – | ✅ |
-| | Secure SSL/PCI-DSS Protocols | ✅ | – |
-| **Admin Tools** | Event Lifecycle (Create/Edit/Delete) | ✅ | – |
-| | Draft Status (Staging) | – | ✅ |
-| | Recurring Temporal Events | – | ✅ |
-| | QR/Bio-link Check-in System | – | ✅ |
-| | Real-time Participation Tracking | – | ✅ |
-| | Revenue Analytics & Data Export | – | ✅ |
-| **Communications** | Signal Alerts (Email & SMS) | ✅ | – |
-| | Automated Post-Event Uplinks | – | ✅ |
-| **Engagement** | Matrix Sharing (Social Media) | – | ✅ |
-| | Entity Discussions & Feedback | – | ✅ |
-| | Peer Ratings & Reviews | – | ✅ |
-| **Platform** | Responsive Design (Adaptive Layouts) | ✅ | – |
-| | Offline Matrix Cache | – | ✅ |
-| **Gamification** | Badges & Prestige Rewards | – | ✅ |
-| | Leaderboard (Top Entities) | – | ✅ |
-
----
-
-## 🏗️ Technical Stack
-
-- **Kernel**: Python 3.x / Flask
-- **Interface**: React 18 / Tailwind CSS (Nexus Custom Config)
-- **Neural Layer**: SQLAlchemy ORM / SQLite (Dev)
-- **Encryption**: JWT / SSL
-- **Payment API**: M-Pesa DAR / IntaSend Protocol
-
----
-
-## ⚙️ Deployment & Initialization
-
-### 1. Neural Core (Backend) Setup
-```bash
-# Clone the matrix
-git clone https://github.com/Samuel-soita/Event-management-system.git
-cd Event-management-system/eventhub-backend
-
-# Initialize Virtual Environment
-python -m venv venv
-source venv/bin/activate  # Unix/Linux
-
-# Install Protocols
-pip install -r requirements.txt
-
-# Migrate Database
-flask db upgrade
-python seed.py
-
-# Launch Kernel
-flask run
+```
+            ┌──────────── web (nginx) ─────────────┐
+ browser ──▶│ React SPA  ·  /api/* reverse proxy   │──▶ api (Node.js/Express) ──▶ PostgreSQL
+            └──────────────────────────────────────┘          │
+                                                              ├──▶ Redis (rate limits, job queue)
+                                    worker (BullMQ) ◀─────────┘        │
+                                       │  emails, reminders ◀──────────┘
+                                       ▼
+                                     SMTP (Mailpit in development)
 ```
 
-### 2. Interface (Frontend) Setup
-```bash
-cd ../eventhub-frontend
+| Part | Stack |
+| --- | --- |
+| `backend/` | Node.js 22, TypeScript, Express 5, Prisma 7 (PostgreSQL), Zod, JWT access tokens + rotating httpOnly refresh cookies, Redis rate limiting, BullMQ worker, Nodemailer, Pino logging |
+| `frontend/` | React 19, TypeScript, Material UI 9, TanStack Query, React Router 7, React Hook Form + Zod |
+| `e2e/` | Playwright browser tests against the full Docker stack |
+| Infrastructure | Docker Compose (PostgreSQL 17, Redis 7, Mailpit, API, worker, nginx), GitHub Actions CI |
 
-# Synchronize Modules
+The browser only talks to one origin: nginx serves the app and proxies `/api`. The refresh cookie can therefore be `SameSite=Strict` and no CORS is needed in production.
+
+## Quick start (Docker)
+
+Requirements: Docker with Compose v2.
+
+```bash
+cp .env.example .env
+# Put two long random strings in .env:
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+
+docker compose up -d --build --wait
+```
+
+Open http://localhost:8080. Outgoing email is captured by Mailpit at http://localhost:58025.
+
+**Create the first administrator.** There is no seed data and no default account:
+
+```bash
+docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_NAME="Your Name" -e ADMIN_PASSWORD='a-strong-passw0rd' \
+  api node dist/scripts/create-admin.js
+```
+
+Running it again for an existing email promotes that account to admin and resets its password.
+
+Host ports, all bound to `127.0.0.1` and changeable in `.env`: web `8080` (`WEB_HOST_PORT`), PostgreSQL `55432` (`DB_HOST_PORT`), Redis `56379` (`REDIS_HOST_PORT`), Mailpit `58025`/`51025`.
+
+## Local development
+
+```bash
+docker compose up -d db redis mailpit          # infrastructure only
+
+cd backend
+cp .env.example .env
 npm install
+npx prisma migrate dev                          # creates tables and generates the client
+npm run dev                                     # API on http://localhost:4000
+npm run dev:worker                              # in another terminal: emails and reminders
 
-# Initialize Interface
-npm run dev
+cd ../frontend
+npm install
+npm run dev                                     # app on http://localhost:5180 (proxies /api to :4000)
 ```
 
----
+Create an admin locally with `ADMIN_EMAIL=… ADMIN_NAME=… ADMIN_PASSWORD=… npm run create-admin` in `backend/`.
 
-## �‍💻 Architects
+## Testing
 
-Developed with 🤖 Precision & ❤️ passion by:
-- **Samuel Soita**
-- **Hafifa Hussein**
+| Suite | Command | What it covers |
+| --- | --- | --- |
+| Backend integration | `cd backend && npm test` | Every API endpoint against real PostgreSQL and Redis: auth, sessions and token-reuse detection, permissions, validation, concurrency (capacity can't be oversold), notifications, background jobs, CSV/ICS output, CORS and security headers |
+| Frontend unit | `cd frontend && npm test` | API client (token refresh, deduplicated refresh, errors), route guards, redirect safety, date helpers |
+| End-to-end | `cd e2e && npm ci && npx playwright install chromium && npx playwright test` | Every page and route in a real browser against the Docker stack: deep links, refreshes, back/forward, 404/403, sign-up/sign-in/reset via real email, registration and tickets, organiser workflow incl. check-in and CSV, admin user management, mobile navigation |
 
----
-© 2026 NexusHub Matrix. All rights reserved. Protocol v4.0.0
+Backend tests need the Docker infrastructure running and use their own `eventhub_test` database. Create it once with `docker compose exec db psql -U eventhub -c "CREATE DATABASE eventhub_test"`. The end-to-end suite needs the full stack running. It creates the admin with the command above. Set `AUTH_RATE_LIMIT_SCALE=100` in `.env` for test stacks, because the suite creates many accounts from one IP.
+
+Lint and type checks: `npm run lint` and `npm run typecheck` in `backend/` and `frontend/`. CI runs all of the above on every push and pull request.
+
+## Configuration
+
+Backend environment variables (see `backend/.env.example`):
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL`, `REDIS_URL` | Connections |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | At least 32 characters each. The server refuses to start without them |
+| `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | Session lifetimes (defaults 15 min / 30 days) |
+| `APP_URL` | Public URL of the web app, used in email links |
+| `CORS_ORIGINS` | Comma-separated origins allowed to call the API directly (not needed behind the bundled nginx) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email |
+| `COOKIE_SECURE` | Set `true` when served over HTTPS |
+| `TRUST_PROXY` | Set `true` behind a reverse proxy so rate limits see real client IPs |
+| `AUTH_RATE_LIMIT_SCALE` | Multiplier for sign-in/sign-up/reset limits. Keep `1` in production |
+
+## Deploying to production
+
+1. Put HTTPS in front of the `web` service (a load balancer or a reverse proxy such as Caddy/Traefik) and set `COOKIE_SECURE=true` and `APP_URL=https://your-domain`.
+2. Use strong, unique values for `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
+3. Configure a real SMTP provider (`SMTP_*`, `MAIL_FROM`). Mailpit is only for development.
+4. `docker compose up -d --build`. Migrations run automatically in the `migrate` service before the API starts.
+5. Create the first admin with the command above.
+6. Back up the `db-data` volume.
+
+Health check: `GET /api/health` reports database and Redis status (HTTP 503 when degraded).
+
+## API overview
+
+All endpoints are under `/api` and return JSON. Errors look like `{ "error": { "code", "message", "details?" } }`, and validation errors list problems per field in `details.fields`.
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
+| Me | `GET/PATCH/DELETE /users/me`, `POST /users/me/password` |
+| Events | `GET /events` (filters: `q, category, city, from, to, when, featured, sort, page, pageSize`), `GET /events/facets`, `GET /events/mine`, `POST /events`, `GET/PATCH/DELETE /events/:id`, `POST /events/:id/publish`, `POST /events/:id/cancel`, `GET /events/:id/calendar.ics` |
+| Registration | `POST/DELETE /events/:id/register`, `GET /registrations/mine`, `GET /registrations/:id` |
+| Organiser | `GET /events/:id/attendees`, `GET /events/:id/attendees.csv`, `POST /events/:id/check-in`, `DELETE /events/:id/check-in/:registrationId` |
+| Reviews | `GET /events/:id/reviews`, `PUT/DELETE /events/:id/reviews/me` |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id` |
+| Admin | `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/:id` |
+
+## Security notes
+
+- Passwords are hashed with bcrypt (cost 12). Login timing does not reveal which emails exist, and password reset answers the same way for every email.
+- Access tokens are short-lived and kept in memory only. Refresh tokens are random, stored as HMAC hashes, rotated on every use, and kept in an httpOnly `SameSite=Strict` cookie scoped to `/api/auth`. Reuse of an old token revokes the whole session family.
+- Role changes and deactivation take effect on the next request. The user is reloaded on every request.
+- Self-service sign-up can create attendee or organiser accounts only. Admins are created with the CLI or by another admin.
+- Capacity is enforced with a row lock, so concurrent registrations cannot oversell. Check-in is idempotent across scanners.
+- Rate limits on sign-in, sign-up and password reset, plus a global API limit (Redis-backed).
+- Helmet security headers on the API, and a strict Content-Security-Policy and other headers from nginx. CSV exports are protected against spreadsheet formula injection.
+
+## Payments
+
+All events are free in this version. Paid tickets (M-Pesa or card) can be added later as a separate module once provider credentials are available.
