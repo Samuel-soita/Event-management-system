@@ -1,53 +1,26 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-.venv/
-env/
-venv/
-.env
-pip-log.txt
-pip-delete-this-arg.txt
-.idea/ # IntelliJ IDEA / PyCharm
-*.egg-info/
-.pytest_cache/
-htmlcov/
-.coverage
-.mypy_cache/
-.tox/
-.history
-
-# React / JavaScript
+# Dependencies and build output
 node_modules/
-build/
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.DS_Store # macOS specific
+dist/
 coverage/
+*.tsbuildinfo
 
-# Editor/OS specific
-.vscode/ # VS Code
+# Environment files (copy the matching .env.example instead)
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client
+backend/src/generated/
+
+# Playwright output
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+
+# Logs and editor/OS files
 *.log
-*.tmp
-*.swp
-*.py[cod]
-*.pyo
-*.pyd
-*.sqlite3
-
-# Virtual environment
-venv/
-
-# Migrations cache
-migrations/__pycache__/
-
-# OS files
+npm-debug.log*
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db
