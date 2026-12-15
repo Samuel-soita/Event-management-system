@@ -15,6 +15,8 @@ export class ApiError extends Error {
 const BASE = "/api";
 
 let accessToken: string | null = null;
+
+export const getAccessToken = () => accessToken;
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 const sessionListeners = new Set<(session: AuthResponse | null) => void>();
 
@@ -52,25 +54,41 @@ async function parseError(res: Response): Promise<ApiError> {
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshInFlight ??= (async () => {
     try {
-      const res = await fetch(`${BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" });
-      if (!res.ok) {
-        setAccessToken(null);
-        sessionListeners.forEach((l) => l(null));
-        return null;
+      for (let attempt = 0; ; attempt++) {
+        let res: Response | null = null;
+        try {
+          res = await fetch(`${BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" });
+        } catch {
+          res = null; // network failure
+        }
+        if (res?.ok) {
+          const session = (await res.json()) as AuthResponse;
+          setAccessToken(session.accessToken);
+          sessionListeners.forEach((l) => l(session));
+          return session;
+        }
+        if (res && !SERVER_WAKING.has(res.status)) {
+          // The server answered: the session is gone.
+          setAccessToken(null);
+          sessionListeners.forEach((l) => l(null));
+          return null;
+        }
+        // Unreachable or still starting (a sleeping server can take up to a minute): try again before giving up.
+        // Giving up keeps the current state, so the next request will try again.
+        const delay = REFRESH_RETRY_DELAYS_MS[attempt];
+        if (delay === undefined) return null;
+        await new Promise((r) => setTimeout(r, delay));
       }
-      const session = (await res.json()) as AuthResponse;
-      setAccessToken(session.accessToken);
-      sessionListeners.forEach((l) => l(session));
-      return session;
-    } catch {
-      // Network failure: keep the current state, the next request will try again.
-      return null;
     } finally {
       refreshInFlight = null;
     }
   })();
   return refreshInFlight;
 }
+
+/** Statuses a proxy returns while the API is down or still starting. */
+export const SERVER_WAKING = new Set([502, 503, 504]);
+const REFRESH_RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 15_000];
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

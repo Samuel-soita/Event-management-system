@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { config } from "../config.js";
+import { logger } from "./logger.js";
 
 export interface MailMessage {
   to: string;
@@ -24,7 +25,18 @@ function getTransporter(): Transporter {
   return transporter;
 }
 
+let warnedDisabled = false;
+
 export async function sendMail(message: MailMessage): Promise<void> {
+  if (!config.isTest && !config.emailEnabled) {
+    // No SMTP server configured: in-app notifications still work, emails are skipped.
+    if (!warnedDisabled) {
+      logger.warn("SMTP_HOST is not set: outgoing emails are disabled and will be skipped");
+      warnedDisabled = true;
+    }
+    logger.info({ subject: message.subject }, "email skipped (email disabled)");
+    return;
+  }
   await getTransporter().sendMail({ from: config.MAIL_FROM, ...message });
 }
 

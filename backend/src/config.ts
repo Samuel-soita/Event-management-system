@@ -25,7 +25,8 @@ const schema = z.object({
         .filter(Boolean),
     ),
   APP_URL: z.url().default("http://localhost:5173"),
-  SMTP_HOST: z.string().default("localhost"),
+  /** Leave empty to run without email (messages are logged and skipped). */
+  SMTP_HOST: z.string().default(""),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_SECURE: bool,
   SMTP_USER: z.string().default(""),
@@ -35,6 +36,17 @@ const schema = z.object({
   TRUST_PROXY: bool,
   /** Multiplies the sign-in, sign-up and password-reset limits. Keep 1 in production; raise only for test stacks. */
   AUTH_RATE_LIMIT_SCALE: z.coerce.number().int().min(1).max(10_000).default(1),
+  /** Run the background job worker inside the API process (for single-instance hosting such as free tiers). */
+  RUN_WORKER_IN_API: bool,
+  /** How often the worker looks for events that need a 24-hour reminder. */
+  REMINDER_SCAN_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+  /**
+   * Optional first administrator, created on startup only if no account with this email exists.
+   * For hosts without a shell; remove the values once the account exists.
+   */
+  BOOTSTRAP_ADMIN_EMAIL: z.string().default(""),
+  BOOTSTRAP_ADMIN_NAME: z.string().default(""),
+  BOOTSTRAP_ADMIN_PASSWORD: z.string().default(""),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
@@ -50,6 +62,7 @@ export const config = {
   ...parsed.data,
   isProduction: parsed.data.NODE_ENV === "production",
   isTest: parsed.data.NODE_ENV === "test",
+  emailEnabled: parsed.data.SMTP_HOST.trim() !== "",
   APP_URL: parsed.data.APP_URL.replace(/\/+$/, ""),
 };
 
