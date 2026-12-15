@@ -1,0 +1,47 @@
+# Render Blueprint for the EventHub API (free plan).
+# The website itself is hosted on Vercel (see vercel.json), which forwards /api to this service.
+# PostgreSQL comes from Neon and Redis from Upstash (free tiers): paste their URLs when Render asks.
+services:
+  - type: web
+    name: eventhub-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    # Applies any pending database migrations, then starts the API (with the job worker inside it).
+    startCommand: npx prisma migrate deploy && node dist/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: APP_URL
+        value: https://event-management-system-rosy-delta.vercel.app
+      - key: CORS_ORIGINS
+        value: https://event-management-system-rosy-delta.vercel.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RUN_WORKER_IN_API
+        value: "true"
+      - key: REMINDER_SCAN_MINUTES
+        value: "15"
+      # First administrator, created on first start. Remove these three once you can sign in.
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_NAME
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

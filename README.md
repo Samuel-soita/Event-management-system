@@ -111,7 +111,10 @@ Backend environment variables (see `backend/.env.example`):
 | `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | Session lifetimes (defaults 15 min / 30 days) |
 | `APP_URL` | Public URL of the web app, used in email links |
 | `CORS_ORIGINS` | Comma-separated origins allowed to call the API directly (not needed behind the bundled nginx) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email. Leave `SMTP_HOST` empty to run without email |
+| `RUN_WORKER_IN_API` | Run the job worker inside the API process (single-instance hosting) |
+| `REMINDER_SCAN_MINUTES` | How often to look for events needing a 24-hour reminder (default 5) |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD` | Optional first admin, created on start-up if that email does not exist |
 | `COOKIE_SECURE` | Set `true` when served over HTTPS |
 | `TRUST_PROXY` | Set `true` behind a reverse proxy so rate limits see real client IPs |
 | `AUTH_RATE_LIMIT_SCALE` | Multiplier for sign-in/sign-up/reset limits. Keep `1` in production |
@@ -126,6 +129,24 @@ Backend environment variables (see `backend/.env.example`):
 6. Back up the `db-data` volume.
 
 Health check: `GET /api/health` reports database and Redis status (HTTP 503 when degraded).
+
+## Live deployment (free tiers)
+
+The public site runs at https://event-management-system-rosy-delta.vercel.app:
+
+| Part | Host | Config |
+| --- | --- | --- |
+| Website | Vercel | `vercel.json`. Builds `frontend/` and forwards `/api/*` to the API, so the browser stays on one origin |
+| API + job worker | Render, free plan | `render.yaml`. `RUN_WORKER_IN_API=true` runs emails and reminders inside the API |
+| PostgreSQL | Neon, free plan | `DATABASE_URL` (use the direct connection string with `sslmode=require`) |
+| Redis | Upstash, free plan | `REDIS_URL` (the `rediss://` URL) |
+
+Things to know about the free plans:
+- Render sleeps the API after 15 minutes without traffic. The first visit afterwards takes up to a minute while it wakes. The app retries in the background, so pages load once the API is up.
+- Reminders are only sent while the API is awake.
+- Email is off until `SMTP_HOST` (and `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) are set in Render. Until then, notifications appear in the app only, and password-reset links are not sent.
+- Render's free plan has no shell. Create the first admin by setting `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME` and `BOOTSTRAP_ADMIN_PASSWORD` in Render. The account is created on start-up, only if that email does not exist yet. Remove the three settings once you can sign in.
+- If Render gives the service a different address than `eventhub-api.onrender.com`, update the `/api` rewrite in `vercel.json`.
 
 ## API overview
 

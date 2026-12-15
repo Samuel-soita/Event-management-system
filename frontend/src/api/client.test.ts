@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, buildUrl, request, setAccessToken } from "./client";
+import { ApiError, buildUrl, getAccessToken, refreshSession, request, setAccessToken } from "./client";
 
 const json = (status: number, body: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -81,6 +81,38 @@ describe("api client", () => {
       .mockResolvedValueOnce(json(401, { error: { code: "UNAUTHORIZED", message: "No session" } }));
     await expect(request("/me")).rejects.toMatchObject({ status: 401, message: "Session expired" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps retrying the session refresh while the server is waking up", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock
+        .mockResolvedValueOnce(new Response(null, { status: 504 }))
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce(json(200, { accessToken: "fresh", user: { id: "u1" } }));
+      const pending = refreshSession();
+      await vi.advanceTimersByTimeAsync(6_000);
+      await expect(pending).resolves.toMatchObject({ accessToken: "fresh" });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(getAccessToken()).toBe("fresh");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not sign out when the server stays unreachable", async () => {
+    vi.useFakeTimers();
+    try {
+      setAccessToken("current");
+      fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
+      const pending = refreshSession();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await expect(pending).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      expect(getAccessToken()).toBe("current");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns undefined for 204 responses", async () => {
